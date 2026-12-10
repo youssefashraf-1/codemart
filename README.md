@@ -47,6 +47,26 @@ grep -Eq '^APP_KEY=.+$' .env || php artisan key:generate
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
+## Milestone 2 database and demo data
+
+With Compose running, initialize your development database:
+
+```sh
+docker compose exec api php artisan migrate --seed
+```
+
+The seeder inserts missing demo rows in one transaction and preserves existing values. On a new demo database, run `docker compose exec api php tests/verify_demo.php` to check the dataset. For native setup run the same Artisan and PHP commands from `backend/`. CI also tests migration rollback and a second seed on disposable MySQL.
+
+| Angular source | MySQL representation |
+| --- | --- |
+| Accounts and preferences | `users` stores unique login names, emails, roles and Laravel password hashes. `profiles` stores display data, preferences and optional last four digits. |
+| Cohorts and enrollments | `cohorts` holds track information. One `enrollments` row per student and track owns one `tuition_plans` row with the agreed tuition. |
+| Tuition invoices | Each plan has numbered `installments`. Its linked `invoices` hold amounts and due dates. A standalone invoice can omit the installment. A `payments` row records settlement once per invoice. |
+| Catalog and orders | `digital_products` reference `instructors`. Each order belongs to a student. Its `order_items` retain the original title, track, kind, price, instructor ID and name, royalty rate and earned amount. |
+| Department finances | `budget_entries` retains both income and expenses by department and date. Optional `instructor_payroll` terms override base pay by month. Earned royalties come from order items. |
+
+The seed follows `src/app/domain.ts` and `src/app/seed.ts`, including Cairo-relative dates. Nour (student) starts with two unpaid Web installments of EGP 4,000 each and can purchase Dina Sami’s *Angular in Practice* for EGP 1,250. The three demo logins below have matching Laravel credentials. Malak and Ali supply the other sample student records. Phase 2 prepares the database; Angular’s existing login and business flows still use the Milestone 1 store until their API integration phases.
+
 ## Angular commands
 
 Use Node.js 24.15 or later in the Node 24 release line and Chrome for browser tests.

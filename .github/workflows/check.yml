@@ -33,6 +33,13 @@ jobs:
           curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:4200/api/health | jq -e '.service == "codemart" and .status == "ok"'
           google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=15000 --dump-dom http://127.0.0.1:4200 > /tmp/codemart-page.html
           grep -q '>API connected<' /tmp/codemart-page.html
+      - name: Verify CodeMart schema and repeatable demo seed on disposable MySQL
+        run: |
+          docker compose exec -T api php artisan migrate:fresh --seed --force
+          docker compose exec -T api php artisan migrate:rollback --force
+          docker compose exec -T api php artisan migrate --seed --force
+          docker compose exec -T api php artisan db:seed --force
+          docker compose exec -T api php tests/verify_demo.php
       - name: Show startup logs on failure
         if: failure()
         run: |
