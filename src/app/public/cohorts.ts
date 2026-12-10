@@ -23,8 +23,8 @@ export class Cohorts {
   }
 
   enroll(cohort: (typeof cohorts)[number]) {
-    this.feedback.attempt(() => {
-      this.store.enroll(cohort.track);
+    this.feedback.attempt(async () => {
+      await this.store.enroll(cohort.track);
       this.store.rememberTrack(cohort.track);
       this.feedback.announce(`You joined ${cohort.name}. Your three invoices are ready.`);
     });

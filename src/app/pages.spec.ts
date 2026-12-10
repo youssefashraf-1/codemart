@@ -6,7 +6,7 @@ import { Office } from './office/office';
 import { Auth } from './public/auth';
 import { Profile } from './student/profile';
 import { Store } from './store';
-import { isolateStorage } from './testing';
+import { isolateStorage, mockSessionApi } from './testing';
 
 function routeFor(path: string) {
   return { snapshot: { routeConfig: { path }, queryParamMap: new Map() } };
@@ -18,9 +18,9 @@ describe('CodeMart pages', () => {
 
   beforeEach(() => {
     restore = isolateStorage();
+    mockSessionApi();
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
     store = TestBed.inject(Store);
-    store.logout();
   });
   function useRoute(path: string) {
     TestBed.resetTestingModule();
@@ -30,7 +30,6 @@ describe('CodeMart pages', () => {
   }
 
   afterEach(() => {
-    store.logout();
     restore();
   });
 
@@ -80,7 +79,7 @@ describe('CodeMart pages', () => {
     expect(fixture.nativeElement.querySelector('app-finance-chart')).not.toBeNull();
     expect(menu()).not.toContain('Catalog');
     fixture.destroy();
-    store.logout();
+    await store.logout();
     await store.login('admin', demoPassword);
     fixture = TestBed.createComponent(Office);
     fixture.detectChanges();

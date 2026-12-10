@@ -40,6 +40,10 @@ jobs:
           docker compose exec -T api php artisan migrate --seed --force
           docker compose exec -T api php artisan db:seed --force
           docker compose exec -T api php tests/verify_demo.php
+      - name: Exercise Laravel sessions, CSRF, profile CRUD and permissions
+        run: python3 backend/tests/auth_http.py
+      - name: Verify Angular login, refresh, route guards and logout in Chrome
+        run: python3 backend/tests/auth_browser.py
       - name: Show startup logs on failure
         if: failure()
         run: |

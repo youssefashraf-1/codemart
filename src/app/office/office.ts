@@ -88,10 +88,10 @@ export class Office {
     this.budget.set({ ...entry });
   }
   saveBudget() {
-    this.feedback.attempt(() => {
+    this.feedback.attempt(async () => {
       const value = this.budget();
       if (!value) return;
-      this.store.saveBudget(value);
+      await this.store.saveBudget(value);
       this.setMonth(monthOf(value.date));
       this.feedback.announce('Budget entry saved.');
     });
@@ -99,8 +99,8 @@ export class Office {
 
   deleteBudget(entry: BudgetEntry) {
     if (!window.confirm(`Remove “${entry.label}” from the budget?`)) return;
-    this.feedback.attempt(() => {
-      this.store.deleteBudget(entry.id);
+    this.feedback.attempt(async () => {
+      await this.store.deleteBudget(entry.id);
       if (this.budget()?.id === entry.id) this.budget.set(null);
       this.feedback.announce('Budget entry removed.');
     });
@@ -118,10 +118,10 @@ export class Office {
   }
 
   saveInvoice() {
-    this.feedback.attempt(() => {
+    this.feedback.attempt(async () => {
       const value = this.invoice();
       if (!value) return;
-      this.store.createInvoice(value);
+      await this.store.createInvoice(value);
       this.invoice.set(null);
       this.feeFilter.set('all');
       this.feedback.announce('Invoice issued.');
@@ -129,8 +129,8 @@ export class Office {
   }
 
   markPaid(id: string) {
-    this.feedback.attempt(() => {
-      this.store.payInvoice(id);
+    this.feedback.attempt(async () => {
+      await this.store.payInvoice(id);
       this.feedback.announce(`Payment marked for ${id}.`);
     });
   }
@@ -141,10 +141,10 @@ export class Office {
   }
 
   savePayroll() {
-    this.feedback.attempt(() => {
+    this.feedback.attempt(async () => {
       const value = this.payroll();
       if (!value) return;
-      this.store.savePayroll(value);
+      await this.store.savePayroll(value);
       this.payroll.set(null);
       this.feedback.announce('Payroll terms saved for this month.');
     });
@@ -167,10 +167,10 @@ export class Office {
     this.product.set({ ...product });
   }
   saveProduct() {
-    this.feedback.attempt(() => {
+    this.feedback.attempt(async () => {
       const value = this.product();
       if (!value) return;
-      this.store.saveProduct(value);
+      await this.store.saveProduct(value);
       this.product.set(null);
       this.feedback.announce('Product saved.');
     });

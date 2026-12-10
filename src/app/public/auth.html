@@ -79,7 +79,7 @@
           [(ngModel)]="form.password"
           required
           [minlength]="joining ? 8 : 1"
-          maxlength="128"
+          [attr.maxlength]="joining ? 72 : 128"
           [attr.autocomplete]="joining ? 'new-password' : 'current-password'"
       /></label>
       @if (joining) {

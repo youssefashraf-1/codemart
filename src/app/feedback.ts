@@ -23,9 +23,9 @@ export class Feedback {
     this.timeout = window.setTimeout(() => this.status.set(''), 4200);
   }
 
-  attempt(action: () => void) {
+  async attempt(action: () => void | Promise<void>) {
     try {
-      action();
+      await action();
     } catch (error) {
       this.announce(
         error instanceof Error ? error.message : 'Something went wrong. Try again.',

@@ -18,12 +18,17 @@ export class App {
   protected readonly apiStatus = signal('Checking API…');
 
   constructor() {
-    inject(HttpClient).get<{ service: string; status: string }>('/api/health').subscribe({
-      next: (health) => this.apiStatus.set(
-        health?.service === 'codemart' && health.status === 'ok' ? 'API connected' : 'API unavailable',
-      ),
-      error: () => this.apiStatus.set('API unavailable'),
-    });
+    inject(HttpClient)
+      .get<{ service: string; status: string }>('/api/health')
+      .subscribe({
+        next: (health) =>
+          this.apiStatus.set(
+            health?.service === 'codemart' && health.status === 'ok'
+              ? 'API connected'
+              : 'API unavailable',
+          ),
+        error: () => this.apiStatus.set('API unavailable'),
+      });
   }
 
   skip(event: Event) {
@@ -32,8 +37,10 @@ export class App {
   }
 
   logout() {
-    this.store.logout();
-    void this.router.navigate(['/']);
-    this.feedback.announce('You signed out.');
+    void this.feedback.attempt(async () => {
+      await this.store.logout();
+      await this.router.navigate(['/']);
+      this.feedback.announce('You signed out.');
+    });
   }
 }

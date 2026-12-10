@@ -16,15 +16,15 @@ export class Bag {
   protected readonly subtotal = computed(() => total(this.store.cart().map((item) => item.price)));
 
   remove(id: string) {
-    this.feedback.attempt(() => {
+    this.feedback.attempt(async () => {
       this.store.toggleCart(id);
       this.feedback.announce('Item removed from your bag.');
     });
   }
 
   checkout() {
-    this.feedback.attempt(() => {
-      const order = this.store.checkout();
+    this.feedback.attempt(async () => {
+      const order = await this.store.checkout();
       this.feedback.announce(`Demo order ${order} placed. Find your items in My learning.`);
       void this.router.navigate(['/student'], { queryParams: { view: 'orders' } });
     });

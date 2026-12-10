@@ -19,6 +19,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        config(['session.lifetime' => (int) env('SESSION_LIFETIME', 30)]);
     }
 }
