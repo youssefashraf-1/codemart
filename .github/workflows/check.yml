@@ -24,3 +24,17 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome)"
           npm run test:ci
       - run: npm run build
+      - name: Verify Laravel, MySQL and Angular together
+        run: |
+          docker compose up --build -d
+          curl --retry 60 --retry-delay 3 --retry-all-errors -fsS http://127.0.0.1:8000/api/health | jq -e '.service == "codemart" and .status == "ok"'
+          docker compose exec -T api php artisan db:show --database=mysql
+          npm start -- --host 127.0.0.1 > /tmp/codemart-angular.log 2>&1 &
+          curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:4200/api/health | jq -e '.service == "codemart" and .status == "ok"'
+          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=15000 --dump-dom http://127.0.0.1:4200 > /tmp/codemart-page.html
+          grep -q '>API connected<' /tmp/codemart-page.html
+      - name: Show startup logs on failure
+        if: failure()
+        run: |
+          docker compose logs --tail 80 api
+          test ! -f /tmp/codemart-angular.log || tail -80 /tmp/codemart-angular.log

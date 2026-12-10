@@ -1,0 +1,36 @@
+services:
+  api:
+    build: ./backend
+    volumes:
+      - ./backend:/app
+    environment:
+      DB_HOST: db
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        test -f .env || cp .env.example .env
+        composer install --no-interaction
+        if ! grep -Eq '^APP_KEY=.+$' .env; then php artisan key:generate; fi
+        exec php artisan serve --host=0.0.0.0 --port=8000
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: codemart
+      MYSQL_USER: codemart
+      MYSQL_PASSWORD: codemart_dev
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysql", "-h", "127.0.0.1", "-ucodemart", "-pcodemart_dev", "-e", "SELECT 1", "codemart"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+volumes:
+  mysql-data:

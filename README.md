@@ -2,7 +2,52 @@
 
 An Angular storefront and bootcamp workspace for GIU ICS 511, Web Programming, Winter 2026. This is the Milestone 1 implementation of Idea 4, with Web, Data and Cyber cohorts, three-part tuition plans, and a digital product store. The three-page submission report is in [docs](docs/CodeMart-Milestone-1.pdf).
 
-## Run locally
+## Milestone 2 development
+
+Clone the milestone branch and enter the repository:
+
+```sh
+git clone --branch milestone-2 https://github.com/youssefashraf-1/codemart.git
+cd codemart
+```
+
+Use Node 24.15+ in the 24.x series and Docker Desktop with Compose. From the project root, run the following in **terminal 1**:
+
+```sh
+docker compose up --build
+```
+
+Compose installs PHP 8.4, Composer 2, the PHP MySQL driver and MySQL 8.4 in containers. It creates the local database, copies `backend/.env.example` to `backend/.env` on first start, and generates an application key. The example database credentials are for local development. MySQL uses a persistent Docker volume.
+
+In **terminal 2**, start Angular:
+
+```sh
+npm ci
+npm start
+```
+
+Open http://localhost:4200 and look for **API connected** in the footer. The browser requests `/api/health` from Angular's origin. The development proxy forwards it to Laravel on port 8000. To check both paths directly:
+
+```sh
+curl -fsS http://127.0.0.1:8000/api/health
+curl -fsS http://localhost:4200/api/health
+```
+
+Both should return `{"service":"codemart","status":"ok"}`. This checks application connectivity. The Compose database health check separately verifies a MySQL query. Stop the backend with `docker compose down`. For a static frontend deployment, configure the hosting server to forward `/api` to Laravel.
+
+### Native backend alternative
+
+With PHP 8.2+ (including PDO MySQL), Composer 2 and MySQL installed, create a local database and user matching `backend/.env.example`. Then run:
+
+```sh
+cd backend
+cp -n .env.example .env
+composer install
+grep -Eq '^APP_KEY=.+$' .env || php artisan key:generate
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+## Angular commands
 
 Use Node.js 24.15 or later in the Node 24 release line and Chrome for browser tests.
 
