@@ -31,7 +31,8 @@ export class Bag {
     try {
       const receipt = await this.store.checkout();
       this.feedback.announce(`Order ${receipt.id} placed. Your downloads are ready.`);
-      void this.router.navigate(['/orders', receipt.id]);
+      // The receipt page prints the slip only because this navigation carries the confirmed order.
+      void this.router.navigate(['/orders', receipt.id], { state: { printed: receipt.id } });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Checkout failed.';
       this.failure.set(message);

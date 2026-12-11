@@ -5,7 +5,9 @@ import {
   BudgetEntry,
   Cohort,
   CohortDetail,
+  FinanceReport,
   Invoice,
+  PaymentRecord,
   PayrollTerms,
   Preferences,
   Product,
@@ -290,6 +292,27 @@ export class Store {
     return this.request<string>(
       'orders/' + encodeURIComponent(order) + '/downloads/' + encodeURIComponent(product),
     );
+  }
+  private staffOnly() {
+    if (!this.canAccess('admin', 'accountant'))
+      throw new Error('This action is unavailable for your account.');
+  }
+  /** The month's department totals, payroll and source ledger, calculated by Laravel from MySQL. */
+  async financeReport(month: string) {
+    this.staffOnly();
+    return this.request<FinanceReport>('finance/reports/' + encodeURIComponent(month));
+  }
+  /** The server's JSON export: the department report, or only instructor payroll. */
+  async financeExport(month: string, onlyPayroll = false) {
+    this.staffOnly();
+    const path =
+      'finance/reports/' + encodeURIComponent(month) + (onlyPayroll ? '/payroll' : '/export');
+    return this.request<unknown>(path);
+  }
+  /** The payment recorded for one invoice, for tracing a report entry to its source. */
+  async paymentRecord(invoiceId: string) {
+    this.staffOnly();
+    return this.request<PaymentRecord>('finance/payments/' + encodeURIComponent(invoiceId));
   }
   report(month: string) {
     if (!this.canAccess('admin', 'accountant'))
