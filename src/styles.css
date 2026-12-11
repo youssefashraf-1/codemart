@@ -917,6 +917,37 @@ td {
   background: #e2edd0;
   color: #345430;
 }
+.pill.bad {
+  background: #f6dcd4;
+  color: #7a2c19;
+}
+.pill.next {
+  margin-top: 4px;
+  background: var(--ink);
+  color: var(--surface);
+}
+tr.next-row {
+  box-shadow: inset 4px 0 0 var(--ink);
+}
+.next-payment .cell-note {
+  margin-top: 2px;
+}
+.stat-grid.four {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.installment-preview {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+.installment-preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--line);
+}
 .order header,
 .order-line {
   display: flex;

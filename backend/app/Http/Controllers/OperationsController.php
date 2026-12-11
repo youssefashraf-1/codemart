@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Tuition;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,7 @@ class OperationsController
 {
     private function today(): CarbonImmutable
     {
-        return CarbonImmutable::today('Africa/Cairo');
+        return Tuition::today();
     }
 
     public function enroll(Request $r)
@@ -26,13 +27,12 @@ class OperationsController
             $date = $this->today();
             $id = DB::table('enrollments')->insertGetId($owner + ['started_on' => $date->toDateString()]);
             $plan = DB::table('tuition_plans')->insertGetId(['enrollment_id' => $id,'tuition_at_enrollment' => $c->tuition]);
-            $cents = (int) round($c->tuition * 100);
-            for ($n = 1; $n <= 3; $n++) {
+            foreach (Tuition::schedule($c->tuition, $date) as $part) {
+                $n = $part['number'];
                 $slot = DB::table('installments')->insertGetId(['tuition_plan_id' => $plan,'number' => $n]);
                 DB::table('invoices')->insert($owner + ['id' => 'CM-'.Str::uuid(),'installment_id' => $slot,
-                    'label' => "$c->name · Installment $n of 3",'issued_on' => $date->toDateString(),
-                    'amount' => (intdiv($cents,3) + ($n <= $cents % 3 ? 1 : 0)) / 100,
-                    'due_on' => $date->addMonthsNoOverflow($n-1)->toDateString()]);
+                    'label' => "$c->name · Installment $n of ".Tuition::PARTS,'issued_on' => $date->toDateString(),
+                    'amount' => $part['amount'],'due_on' => $part['dueOn']]);
             }
         });
         return response()->noContent();

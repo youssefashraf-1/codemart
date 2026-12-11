@@ -2,7 +2,16 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { cohorts, money, Order, OrderLine, sumOrder, total } from '../domain';
+import {
+  cohorts,
+  invoiceStatus,
+  money,
+  nextDue,
+  Order,
+  OrderLine,
+  sumOrder,
+  total,
+} from '../domain';
 import { downloadFile } from '../download';
 import { Feedback } from '../feedback';
 import { Store } from '../store';
@@ -19,6 +28,8 @@ export class Learning {
   protected readonly cohorts = cohorts;
   protected readonly money = money;
   protected readonly sumOrder = sumOrder;
+  protected readonly status = invoiceStatus;
+  protected readonly next = computed(() => nextDue(this.store.invoices()));
   protected readonly paid = computed(() =>
     total(
       this.store
@@ -38,8 +49,8 @@ export class Learning {
 
   pay(id: string) {
     this.feedback.attempt(async () => {
-      await this.store.payInvoice(id);
-      this.feedback.announce(`Demo payment recorded for ${id}.`);
+      if (await this.store.payInvoice(id))
+        this.feedback.announce(`Demo payment recorded for ${id}.`);
     });
   }
 

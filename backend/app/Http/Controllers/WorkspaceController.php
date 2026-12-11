@@ -2,17 +2,52 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Tuition;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class WorkspaceController
 {
-    public function cohorts()
+    private function cohort(object $c): array
     {
-        return DB::table('cohorts')->get()->map(fn ($c) => [
+        return [
             'track' => $c->track, 'name' => $c->name, 'length' => "$c->weeks weeks",
             'price' => (float) $c->tuition, 'mark' => $c->mark, 'title' => $c->title, 'detail' => $c->detail,
-        ]);
+            'installments' => Tuition::split($c->tuition),
+        ];
+    }
+
+    public function cohorts()
+    {
+        return DB::table('cohorts')->orderByRaw("FIELD(track,'Web','Data','Cyber')")->get()->map(fn ($c) => $this->cohort($c));
+    }
+
+    /** One cohort with the schedule a student enrolling today would receive, and their own enrollment if any. */
+    public function cohortDetail(Request $r, string $track)
+    {
+        $c = DB::table('cohorts')->where('track', $track)->first();
+        abort_unless($c, 404, 'This cohort does not exist.');
+        $student = $r->user()?->role === 'student' ? $r->user()->id : null;
+        $enrollment = $student ? DB::table('enrollments')->where(['student_id' => $student, 'track' => $track])->first() : null;
+        return $this->cohort($c) + [
+            'schedule' => Tuition::schedule($c->tuition, Tuition::today()),
+            'enrolledOn' => $enrollment?->started_on,
+            'invoices' => $enrollment ? $this->invoices(fn ($q) => $q->where('i.student_id', $student)->where('i.track', $track)) : [],
+        ];
+    }
+
+    /** Invoices with installment number, payment date and derived status, oldest due first. */
+    private function invoices(callable $scope)
+    {
+        $today = Tuition::today();
+        return DB::table('invoices as i')->leftJoin('payments as p','p.invoice_id','=','i.id')
+            ->leftJoin('installments as n','n.id','=','i.installment_id')
+            ->tap($scope)->orderBy('i.due_on')->orderBy('n.number')->orderBy('i.id')
+            ->select('i.*','p.paid_on','n.number as installment')->get()
+            ->map(fn ($i) => ['id' => $i->id, 'studentId' => $i->student_id,
+                'track' => $i->track, 'label' => $i->label, 'amount' => (float) $i->amount,
+                'installment' => $i->installment, 'issuedOn' => $i->issued_on, 'dueOn' => $i->due_on,
+                'paidOn' => $i->paid_on, 'status' => Tuition::status($i->paid_on, $i->due_on, $today)]);
     }
 
     public function products(Request $r)
@@ -32,15 +67,11 @@ class WorkspaceController
         $scope = fn ($q) => $q->where('student_id', $id);
         $orders = DB::table('orders')->when($student, $scope)->orderByDesc('ordered_on')->orderByDesc('id')->get();
         $lines = DB::table('order_items')->whereIn('order_id', $orders->pluck('id'))->get()->groupBy('order_id');
-        $invoices = DB::table('invoices as i')->leftJoin('payments as p','p.invoice_id','=','i.id')
-            ->when($student, $scope)->select('i.*','p.paid_on')->get();
         return response()->json([
             'products' => $this->products($r),
             'enrollments' => DB::table('enrollments')->when($student, $scope)
                 ->get(['student_id as studentId','track','started_on as startedOn']),
-            'invoices' => $invoices->map(fn ($i) => ['id' => $i->id, 'studentId' => $i->student_id,
-                'track' => $i->track, 'label' => $i->label, 'amount' => (float) $i->amount,
-                'issuedOn' => $i->issued_on, 'dueOn' => $i->due_on, 'paidOn' => $i->paid_on]),
+            'invoices' => $this->invoices(fn ($q) => $q->when($student, fn ($q) => $q->where('i.student_id', $id))),
             'orders' => $orders->map(fn ($o) => ['id' => $o->id, 'studentId' => $o->student_id, 'date' => $o->ordered_on,
                 'lines' => $lines->get($o->id, collect())->map(fn ($l) => ['productId' => $l->product_id,
                     'name' => $l->product_title, 'track' => $l->track, 'kind' => $l->kind, 'price' => (float) $l->sale_price,

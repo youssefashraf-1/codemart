@@ -130,8 +130,7 @@ export class Office {
 
   markPaid(id: string) {
     this.feedback.attempt(async () => {
-      await this.store.payInvoice(id);
-      this.feedback.announce(`Payment marked for ${id}.`);
+      if (await this.store.payInvoice(id)) this.feedback.announce(`Payment marked for ${id}.`);
     });
   }
 

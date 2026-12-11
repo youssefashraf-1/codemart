@@ -59,7 +59,7 @@
       }
     </div>
   } @else {
-    <div class="stat-grid">
+    <div class="stat-grid four">
       <div class="stat">
         <span>Cohorts joined</span><strong>{{ store.enrollments().length }}</strong>
       </div>
@@ -68,6 +68,18 @@
       </div>
       <div class="stat">
         <span>Outstanding balance</span><strong>{{ money(due()) }}</strong>
+      </div>
+      <div class="stat next-payment">
+        <span>Next payment</span>
+        @if (next(); as upcoming) {
+          <strong>{{ money(upcoming.amount) }}</strong
+          ><span class="cell-note"
+            >{{ upcoming.label }} · {{ status(upcoming) === 'Overdue' ? 'was due' : 'due' }}
+            {{ upcoming.dueOn | date: 'mediumDate' }}</span
+          >
+        } @else {
+          <strong>None due</strong>
+        }
       </div>
     </div>
     <section class="panel">
@@ -91,17 +103,23 @@
             </thead>
             <tbody>
               @for (invoice of store.invoices(); track invoice.id) {
-                <tr>
+                <tr [class.next-row]="invoice.id === next()?.id">
                   <td>
                     <strong>{{ invoice.label }}</strong
                     ><span class="cell-note">{{ invoice.id }}</span>
+                    @if (invoice.id === next()?.id) {
+                      <span class="pill next">Pay next</span>
+                    }
                   </td>
                   <td>{{ invoice.dueOn | date: 'mediumDate' }}</td>
                   <td>{{ money(invoice.amount) }}</td>
                   <td>
-                    <span class="pill" [class.good]="invoice.paidOn">{{
-                      invoice.paidOn ? 'Paid' : 'Due'
-                    }}</span>
+                    <span
+                      class="pill"
+                      [class.good]="status(invoice) === 'Paid'"
+                      [class.bad]="status(invoice) === 'Overdue'"
+                      >{{ status(invoice) }}</span
+                    >
                   </td>
                   <td>
                     @if (invoice.paidOn) {
@@ -110,9 +128,11 @@
                       <button
                         class="button ink small"
                         (click)="pay(invoice.id)"
+                        [disabled]="store.paying().has(invoice.id)"
+                        [attr.aria-busy]="store.paying().has(invoice.id)"
                         [attr.aria-label]="'Pay ' + invoice.id + ' in demo'"
                       >
-                        Pay in demo
+                        {{ store.paying().has(invoice.id) ? 'Paying…' : 'Pay in demo' }}
                       </button>
                     }
                   </td>

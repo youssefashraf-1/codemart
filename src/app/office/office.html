@@ -298,6 +298,8 @@
                         <button
                           class="button light small"
                           (click)="markPaid(invoice.id)"
+                          [disabled]="store.paying().has(invoice.id)"
+                          [attr.aria-busy]="store.paying().has(invoice.id)"
                           [attr.aria-label]="'Mark ' + invoice.id + ' paid'"
                         >
                           Mark paid

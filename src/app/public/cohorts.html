@@ -8,7 +8,7 @@
     </p>
   </header>
   <div class="track-grid cohort-grid">
-    @for (cohort of cohorts; track cohort.track) {
+    @for (cohort of cohorts(); track cohort.track) {
       <article
         class="track-card"
         [attr.data-track]="cohort.track"
@@ -21,16 +21,44 @@
         <h2>{{ cohort.name }}</h2>
         <p>{{ cohort.detail }}</p>
         <div class="cohort-price">
-          <strong>{{ money(cohort.price / 3) }}</strong
-          ><span> × 3 · {{ money(cohort.price) }} total</span>
+          <strong>{{ split(cohort) }}</strong><span> · {{ money(cohort.price) }} total</span>
         </div>
+        <button
+          type="button"
+          class="button light small"
+          (click)="toggleSchedule(cohort.track)"
+          [attr.aria-expanded]="!!details()[cohort.track]"
+          [attr.aria-controls]="'schedule-' + cohort.track"
+        >
+          Payment schedule
+        </button>
+        @if (details()[cohort.track]; as detail) {
+          <ol
+            class="installment-preview"
+            [id]="'schedule-' + cohort.track"
+            [attr.aria-label]="cohort.name + ' installments if you enroll today'"
+          >
+            @for (part of detail.schedule; track part.number) {
+              <li>
+                <span>Installment {{ part.number }} · due {{ part.dueOn | date: 'mediumDate' }}</span
+                ><strong>{{ money(part.amount) }}</strong>
+              </li>
+            }
+          </ol>
+        }
         @if (enrolled(cohort.track)) {
           <a class="button ink" routerLink="/student"
             >View installments <span aria-hidden="true">↗</span></a
           >
         } @else if (store.canAccess('student')) {
-          <button class="button ink" (click)="enroll(cohort)">
-            Enroll <span aria-hidden="true">↗</span>
+          <button
+            class="button ink"
+            (click)="enroll(cohort)"
+            [disabled]="!!enrolling()"
+            [attr.aria-busy]="enrolling() === cohort.track"
+          >
+            {{ enrolling() === cohort.track ? 'Enrolling…' : 'Enroll' }}
+            <span aria-hidden="true">↗</span>
           </button>
         } @else if (!store.user()) {
           <a

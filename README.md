@@ -97,6 +97,14 @@ The login page has buttons that fill the sample credentials. Each username uses 
 
 After signing in as a student, buy **Angular in Practice** and pay an unpaid installment. Sign out and switch to Accounting, or open it in a separate browser profile to see the new sale and fee receipt in Finance. The EGP 1,250 course adds an EGP 150 royalty to Dina Sami’s payroll. Use **Export JSON** for the monthly department report or **Payroll JSON** for instructor pay.
 
+## Cohorts and three-part tuition
+
+- `GET /api/cohorts` lists Web, Data and Cyber with their three installment amounts. `GET /api/cohorts/{track}` adds the schedule a student enrolling today would get and, for a signed-in student, their own enrollment and invoices.
+- Enrolling (`POST /api/enrollments`) creates one tuition plan with three installments. Laravel splits the tuition in piastres so the parts add up to the exact total: any leftover piastres go to the earliest installments (EGP 10,000 → 3,333.34 + 3,333.33 + 3,333.33). Installment 1 is due on the enrollment date in Cairo, and the others are due one and two calendar months later, clamped to short months.
+- Each invoice reports its installment number, amount, due date, payment date and status (`Due`, `Overdue` or `Paid`). **My learning** marks the installment to pay next with text and position as well as color.
+- A student pays their own installment with `POST /api/invoices/{id}/payments`. Accounting can issue standalone invoices and record payments for any student. The pay and enroll buttons lock while a request is in flight. Laravel also locks the row, and MySQL allows one enrollment per student and track and one payment per invoice, so repeated requests get `409`.
+- `backend/tests/tuition_unit.php` checks rounding, due dates and status. `backend/tests/tuition_http.py` registers a student, fires simultaneous duplicate enrollments and payments (from the student and from Accounting), and confirms MySQL holds exactly one of each. Compose runs four PHP server workers so these requests really are concurrent.
+
 ## Storage and reporting
 
 - Laravel authenticates users against MySQL and rotates the session ID at login. The HttpOnly session cookie survives refresh; logout invalidates the session. Idle sessions expire after 30 minutes by default (`SESSION_LIFETIME`). Set `SESSION_SECURE_COOKIE=true` on HTTPS deployments. Each state-changing API request requires Laravel’s CSRF token.

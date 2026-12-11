@@ -2,6 +2,8 @@ import { Injectable, computed, signal } from '@angular/core';
 import {
   Account,
   BudgetEntry,
+  Cohort,
+  CohortDetail,
   Invoice,
   PayrollTerms,
   Preferences,
@@ -70,6 +72,9 @@ export class Store {
     return this.products().filter((p) => ids.includes(p.id));
   });
   private checkoutKey = '';
+  /** Invoice IDs with a payment request in flight, so a double-click cannot send a second one. */
+  private readonly payingIds = signal<ReadonlySet<string>>(new Set());
+  readonly paying = this.payingIds.asReadonly();
 
   private readCarts(): Record<string, string[]> {
     try {
@@ -234,11 +239,29 @@ export class Store {
     this.saveCarts({ ...this.carts(), [user.id]: [] });
     return result.id;
   }
+  listCohorts() {
+    return this.request<Cohort[]>('cohorts');
+  }
+  cohort(track: Track) {
+    return this.request<CohortDetail>('cohorts/' + encodeURIComponent(track));
+  }
   enroll(track: Track) {
     return this.write('enrollments', 'POST', { track });
   }
-  payInvoice(id: string) {
-    return this.write('invoices/' + encodeURIComponent(id) + '/payments', 'POST');
+  /** Returns false without a request when this invoice is already being paid. */
+  async payInvoice(id: string) {
+    if (this.payingIds().has(id)) return false;
+    this.payingIds.update((ids) => new Set(ids).add(id));
+    try {
+      await this.write('invoices/' + encodeURIComponent(id) + '/payments', 'POST');
+      return true;
+    } finally {
+      this.payingIds.update((ids) => {
+        const next = new Set(ids);
+        next.delete(id);
+        return next;
+      });
+    }
   }
   createInvoice(input: Pick<Invoice, 'studentId' | 'track' | 'amount' | 'dueOn' | 'label'>) {
     return this.write('finance/invoices', 'POST', input);

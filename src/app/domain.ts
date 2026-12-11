@@ -60,7 +60,41 @@ export interface Invoice {
   issuedOn: string;
   dueOn: string;
   paidOn: string | null;
+  /** 1–3 for tuition installments; null for standalone invoices issued by Accounting. */
+  installment?: number | null;
+  status?: InvoiceStatus;
 }
+
+export type InvoiceStatus = 'Paid' | 'Due' | 'Overdue';
+
+export interface Cohort {
+  track: Track;
+  name: string;
+  length: string;
+  price: number;
+  mark: string;
+  title: string;
+  detail: string;
+  /** The three installment amounts; they add up to price exactly. */
+  installments: number[];
+}
+
+export interface CohortDetail extends Cohort {
+  schedule: { number: number; amount: number; dueOn: string }[];
+  enrolledOn: string | null;
+  invoices: Invoice[];
+}
+
+/** The earliest unpaid invoice, which is the one a student should pay next. */
+export const nextDue = (invoices: Invoice[]) =>
+  invoices
+    .filter((invoice) => !invoice.paidOn)
+    .sort(
+      (a, b) => a.dueOn.localeCompare(b.dueOn) || (a.installment ?? 9) - (b.installment ?? 9),
+    )[0];
+
+export const invoiceStatus = (invoice: Invoice, on = today()): InvoiceStatus =>
+  invoice.status ?? (invoice.paidOn ? 'Paid' : invoice.dueOn < on ? 'Overdue' : 'Due');
 
 export interface Enrollment {
   studentId: string;

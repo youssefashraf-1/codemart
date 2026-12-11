@@ -5,6 +5,8 @@ services:
       - ./backend:/app
     environment:
       DB_HOST: db
+      # Serve requests in parallel so duplicate-submission tests exercise real races.
+      PHP_CLI_SERVER_WORKERS: 4
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

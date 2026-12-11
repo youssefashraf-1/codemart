@@ -5,6 +5,8 @@ import { demoPassword } from './domain';
 import { Office } from './office/office';
 import { Auth } from './public/auth';
 import { Profile } from './student/profile';
+import { Learning } from './student/learning';
+import { Cohorts } from './public/cohorts';
 import { Store } from './store';
 import { isolateStorage, mockSessionApi } from './testing';
 
@@ -84,5 +86,45 @@ describe('CodeMart pages', () => {
     fixture = TestBed.createComponent(Office);
     fixture.detectChanges();
     expect(menu()).toContain('Catalog');
+  });
+
+  it('my learning marks the next installment and locks its pay button while paying', async () => {
+    await store.login('student', demoPassword);
+    const fixture = TestBed.createComponent(Learning);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    const next = page.querySelector('tr.next-row');
+    expect(next?.textContent).toContain('Installment 2 of 3');
+    expect(next?.textContent).toContain('Pay next');
+    expect(page.querySelector('.next-payment')?.textContent).toContain('EGP 4,000');
+    const pay = next!.querySelector<HTMLButtonElement>('button')!;
+    pay.click();
+    fixture.detectChanges();
+    expect(pay.disabled).toBeTrue();
+    expect(pay.textContent).toContain('Paying');
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    fixture.detectChanges();
+    expect(page.querySelector('tr.next-row')?.textContent).toContain('Installment 3 of 3');
+  });
+
+  it('cohorts page shows the three-part schedule from the API', async () => {
+    useRoute('cohorts');
+    const fixture = TestBed.createComponent(Cohorts);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('EGP 3,800 × 3');
+    const toggle = Array.from(page.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.includes('Payment schedule'),
+    )!;
+    toggle.click();
+    for (let i = 0; i < 50 && !page.querySelector('.installment-preview'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      fixture.detectChanges();
+    }
+    expect(page.querySelectorAll('.installment-preview li').length).toBe(3);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
   });
 });

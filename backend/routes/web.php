@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('api')->middleware('cache.headers:private;no_store')->group(function () {
     Route::get('me', [AccountController::class, 'current']);
     Route::get('cohorts', [WorkspaceController::class, 'cohorts']);
+    Route::get('cohorts/{track}', [WorkspaceController::class, 'cohortDetail']);
     Route::get('products', [WorkspaceController::class, 'products']);
     Route::post('login', [AccountController::class, 'login'])->middleware('throttle:12,1');
     Route::post('register', [AccountController::class, 'register'])->middleware('throttle:8,1');

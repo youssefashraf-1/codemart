@@ -41,4 +41,17 @@ describe('CodeMart server-backed session', () => {
     await store.logout();
     await expectAsync(store.login('student', 'incorrect')).toBeRejected();
   });
+
+  it('sends one payment request when an installment is paid twice in quick succession', async () => {
+    const fetch = window.fetch as jasmine.Spy;
+    await store.login('student', demoPassword);
+    const due = store.invoices().find((invoice) => !invoice.paidOn)!;
+    const payments = () =>
+      fetch.calls.allArgs().filter(([url]) => String(url).endsWith('/payments')).length;
+    const [first, second] = await Promise.all([store.payInvoice(due.id), store.payInvoice(due.id)]);
+    expect([first, second]).toEqual([true, false]);
+    expect(payments()).toBe(1);
+    expect(store.paying().size).toBe(0);
+    expect(store.invoices().find((invoice) => invoice.id === due.id)?.paidOn).toBeTruthy();
+  });
 });
