@@ -114,6 +114,19 @@ After signing in as a student, buy **Angular in Practice** and pay an unpaid ins
 - Laravel's cache, rate limits and session locks live in MySQL (`CACHE_STORE=database`). File locks are unreliable on Docker bind mounts, which let parallel bag requests overwrite each other.
 - `backend/tests/store_unit.php` checks royalty rounding. `backend/tests/store_http.py` covers filters, the guest-to-student bag, five simultaneous checkouts producing one order, owner-only downloads, Dina's EGP 150 royalty, receipts surviving a price and instructor change, and a hidden product blocking checkout.
 
+## Finance, payroll and monthly reports
+
+- `GET /api/finance/reports/{YYYY-MM}` (Accounting and Admin) calculates the month from MySQL: department fees, store sales, other income, operating expenses and payroll, the instructor payroll table, the month's budget entries and a **ledger** listing every source record behind those figures. Each department total is the sum of its ledger rows.
+- Reporting follows CodeMart's Cairo convention: sales count in the month of their order date, tuition in the month of its payment date, budget entries on their entry date. All three are stored as Cairo calendar dates. Sums are made in piastres, so totals match a hand calculation exactly.
+- Payroll uses the month's saved terms (or the instructor's base salary) plus royalties from order lines saved at checkout, so a later catalog change never alters past pay.
+- Ledger rows name their source: an order number (`GET /api/finance/orders/{number}`), an invoice whose payment opens with `GET /api/finance/payments/{invoice}`, a budget entry, or an instructor's pay line. In **Finance → Ledger**, selecting a row opens that record; Overview's **Sources** button jumps to a track's rows.
+- **Export JSON** downloads `GET /api/finance/reports/{month}/export` and **Payroll JSON** downloads `GET /api/finance/reports/{month}/payroll`, so the files hold exactly what the dashboard shows.
+- `backend/tests/finance_report.php` inserts a small February 2025 month inside a rolled-back transaction and checks every department total, the payroll and the ledger against the hand calculation written at the top of the file, including rows on 31 January and 1 March that must be left out. `backend/tests/finance_http.py` buys a course and pays an installment as a new student, then confirms in a separate Accounting session that the receipt, payroll royalty, dashboard, ledger, payment record and both exports agree.
+
+## Design: the campus print shop
+
+The interface follows [docs/design/art-direction.md](docs/design/art-direction.md): a poster wall for the storefront, course jackets for products, an order pad for the bag, a receipt that prints after checkout with a royalty slip for Accounting, a bookshelf for purchases, tear-off tickets for tuition and a ruled ledger for Finance. Web, Data and Cyber use oversized braces, a dot plot and cutout lettering. Every animation has a reduced-motion version, the receipt appears at once for reduced-motion users, the printer tone follows the existing sound preference, and keyboard focus stays visible.
+
 ## Storage and reporting
 
 - Laravel authenticates users against MySQL and rotates the session ID at login. The HttpOnly session cookie survives refresh; logout invalidates the session. Idle sessions expire after 30 minutes by default (`SESSION_LIFETIME`). Set `SESSION_SECURE_COOKIE=true` on HTTPS deployments. Each state-changing API request requires Laravel’s CSRF token.

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BagController;
+use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\OperationsController;
 use App\Http\Middleware\RequireRole;
@@ -40,6 +41,10 @@ Route::prefix('api')->middleware('cache.headers:private;no_store')->group(functi
             Route::put('budget', [OperationsController::class, 'budget']);
             Route::delete('budget/{id}', [OperationsController::class, 'deleteBudget']);
             Route::put('payroll', [OperationsController::class, 'payroll']);
+            Route::get('reports/{month}', [FinanceController::class, 'report']);
+            Route::get('reports/{month}/export', [FinanceController::class, 'export']);
+            Route::get('reports/{month}/payroll', [FinanceController::class, 'payrollExport']);
+            Route::get('payments/{invoice}', [FinanceController::class, 'payment']);
         });
         Route::put('admin/products', [OperationsController::class, 'product'])->middleware(RequireRole::class.':admin');
     });
