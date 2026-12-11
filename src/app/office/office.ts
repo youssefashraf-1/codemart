@@ -1,34 +1,82 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
+  addMonths,
   BudgetEntry,
+  FinanceReport,
   Invoice,
+  LedgerEntry,
+  LedgerSource,
+  PaymentRecord,
   PayrollTerms,
   Product,
+  Receipt,
+  Track,
   kinds,
   money,
   monthLabel,
   monthOf,
   today,
-  total,
   tracks,
 } from '../domain';
 import { downloadJSON } from '../download';
 import { Feedback } from '../feedback';
 import { Store } from '../store';
+import { slideIn } from '../print/motion';
+import { RoyaltySlip } from '../print/royalty-slip';
 import { FinanceChart } from './chart';
 
-type Section = 'Overview' | 'Student fees' | 'Payroll' | 'Catalog';
-const sections: Section[] = ['Overview', 'Student fees', 'Payroll'];
+type Section = 'Overview' | 'Ledger' | 'Student fees' | 'Payroll' | 'Catalog';
+const sections: Section[] = ['Overview', 'Ledger', 'Student fees', 'Payroll'];
+type PayrollRow = FinanceReport['payroll'][number];
+
+/** The source record behind a ledger row, loaded when Accounting opens it. */
+type Source =
+  | { kind: 'sale'; entry: LedgerEntry; order: Receipt; line?: Receipt['lines'][number] }
+  | { kind: 'payment'; entry: LedgerEntry; payment: PaymentRecord }
+  | { kind: 'budget'; entry: LedgerEntry; budget: BudgetEntry }
+  | { kind: 'payroll'; entry: LedgerEntry; pay: PayrollRow };
+
+const emptyDepartments = (): FinanceReport['departments'] =>
+  tracks.map((track) => ({
+    track,
+    fees: 0,
+    sales: 0,
+    otherIncome: 0,
+    operatingExpenses: 0,
+    payrollExpense: 0,
+    income: 0,
+    expenses: 0,
+    balance: 0,
+  }));
+
+export const sourceNames: Record<LedgerSource, string> = {
+  sale: 'Digital sale',
+  payment: 'Tuition payment',
+  income: 'Other income',
+  expense: 'Operating expense',
+  payroll: 'Instructor pay',
+};
 
 @Component({
-  imports: [FormsModule, DatePipe, FinanceChart],
+  imports: [FormsModule, DatePipe, FinanceChart, RoyaltySlip],
   templateUrl: './office.html',
 })
 export class Office {
   protected readonly store = inject(Store);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
   private readonly feedback = inject(Feedback);
   private readonly router = inject(Router);
   protected readonly section = signal<Section>('Overview');
@@ -36,18 +84,42 @@ export class Office {
     this.store.canAccess('admin') ? [...sections, 'Catalog'] : sections,
   );
   protected readonly month = signal(monthOf(today()));
-  protected readonly report = computed(() => this.store.report(this.month()));
+  /** Which way the month slides in: later months from the right. */
+  protected readonly monthDirection = signal<'forward' | 'back'>('forward');
+  /** The month's report from Laravel; null while it loads. */
+  protected readonly report = signal<FinanceReport | null>(null);
+  protected readonly reportError = signal('');
+  private readonly reload = signal(0);
+  protected readonly departments = computed(() => this.report()?.departments ?? emptyDepartments());
   protected readonly tracks = tracks;
   protected readonly kinds = kinds;
   protected readonly money = money;
   protected readonly monthLabel = monthLabel;
-  protected readonly totalIncome = computed(() =>
-    total(this.report().departments.map((row) => row.income)),
+  protected readonly sourceNames = sourceNames;
+  protected readonly totalIncome = computed(() => this.report()?.totals.income ?? 0);
+  protected readonly totalExpense = computed(() => this.report()?.totals.expenses ?? 0);
+  protected readonly balance = computed(() => this.report()?.totals.balance ?? 0);
+  protected readonly ledgerTrack = signal<Track | 'All'>('All');
+  protected readonly ledgerSource = signal<LedgerSource | 'all'>('all');
+  protected readonly ledger = computed(() =>
+    (this.report()?.ledger ?? []).filter(
+      (entry) =>
+        (this.ledgerTrack() === 'All' || entry.track === this.ledgerTrack()) &&
+        (this.ledgerSource() === 'all' || entry.source === this.ledgerSource()),
+    ),
   );
-  protected readonly totalExpense = computed(() =>
-    total(this.report().departments.map((row) => row.expenses)),
+  protected readonly ledgerTotal = computed(
+    () =>
+      this.ledger().reduce(
+        (sum, entry) =>
+          sum +
+          Math.round(entry.amount * 100) * (['expense', 'payroll'].includes(entry.source) ? -1 : 1),
+        0,
+      ) / 100,
   );
-  protected readonly balance = computed(() => total([this.totalIncome(), -this.totalExpense()]));
+  protected readonly opened = signal<string | null>(null);
+  protected readonly source = signal<Source | null>(null);
+  protected readonly sourceError = signal('');
   protected readonly students = computed(() =>
     this.store.people().filter((account) => account.role === 'student'),
   );
@@ -66,6 +138,27 @@ export class Office {
   protected readonly payroll = signal<PayrollTerms | null>(null);
   protected readonly product = signal<Product | null>(null);
 
+  constructor() {
+    // Reload whenever the month changes or a write may have changed the month's figures.
+    effect(() => {
+      const month = this.month();
+      this.reload();
+      this.reportError.set('');
+      this.store.financeReport(month).then(
+        (report) => {
+          if (this.month() === month) this.report.set(report);
+        },
+        (error: Error) => {
+          if (this.month() === month) this.reportError.set(error.message);
+        },
+      );
+    });
+  }
+
+  protected refreshReport() {
+    this.reload.update((n) => n + 1);
+  }
+
   protected orderNumber = '';
   openOrder() {
     const id = this.orderNumber.trim().toUpperCase();
@@ -78,9 +171,71 @@ export class Office {
 
   setMonth(value: string) {
     if (typeof value !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return;
+    if (value === this.month()) return;
+    this.monthDirection.set(value > this.month() ? 'forward' : 'back');
+    this.report.set(null); // Never show last month's figures under the new month's heading.
     this.month.set(value);
+    this.closeSource();
+    afterNextRender(
+      () =>
+        slideIn(this.host.nativeElement.querySelectorAll('.month-slide'), this.monthDirection()),
+      { injector: this.injector },
+    );
     this.payroll.set(null);
     this.budget.set(null);
+  }
+
+  stepMonth(by: 1 | -1) {
+    this.setMonth(monthOf(addMonths(this.month() + '-01', by)));
+  }
+
+  /** From an Overview total to the ledger rows that make it up. */
+  showSources(track: Track, source: LedgerSource | 'all' = 'all') {
+    this.ledgerTrack.set(track);
+    this.ledgerSource.set(source);
+    this.section.set('Ledger');
+  }
+
+  closeSource() {
+    this.opened.set(null);
+    this.source.set(null);
+    this.sourceError.set('');
+  }
+
+  /** Opens the sale, payment, budget entry or payroll line behind a ledger row. */
+  async openSource(entry: LedgerEntry) {
+    if (this.opened() === entry.id) return this.closeSource();
+    this.opened.set(entry.id);
+    this.source.set(null);
+    this.sourceError.set('');
+    try {
+      let found: Source | null = null;
+      if (entry.source === 'sale') {
+        const order = await this.store.receipt(entry.ref);
+        found = {
+          kind: 'sale',
+          entry,
+          order,
+          line: order.lines.find((l) => l.productId === entry.productId),
+        };
+      } else if (entry.source === 'payment') {
+        found = { kind: 'payment', entry, payment: await this.store.paymentRecord(entry.ref) };
+      } else if (entry.source === 'payroll') {
+        const pay = this.report()?.payroll.find((row) => row.id === entry.ref);
+        if (pay) found = { kind: 'payroll', entry, pay };
+      } else {
+        const budget = this.report()?.budgetEntries.find((row) => row.id === entry.ref);
+        if (budget) found = { kind: 'budget', entry, budget };
+      }
+      if (this.opened() !== entry.id) return;
+      if (!found) throw new Error('This record is no longer in the month’s report.');
+      this.source.set(found);
+    } catch (error) {
+      if (this.opened() === entry.id)
+        this.sourceError.set(
+          error instanceof Error ? error.message : 'The record could not be opened.',
+        );
+    }
   }
 
   studentName(id: string) {
@@ -101,6 +256,7 @@ export class Office {
       if (!value) return;
       await this.store.saveBudget(value);
       this.setMonth(monthOf(value.date));
+      this.refreshReport();
       this.feedback.announce('Budget entry saved.');
     });
   }
@@ -109,6 +265,7 @@ export class Office {
     if (!window.confirm(`Remove “${entry.label}” from the budget?`)) return;
     this.feedback.attempt(async () => {
       await this.store.deleteBudget(entry.id);
+      this.refreshReport();
       if (this.budget()?.id === entry.id) this.budget.set(null);
       this.feedback.announce('Budget entry removed.');
     });
@@ -139,10 +296,11 @@ export class Office {
   markPaid(id: string) {
     this.feedback.attempt(async () => {
       if (await this.store.payInvoice(id)) this.feedback.announce(`Payment marked for ${id}.`);
+      this.refreshReport();
     });
   }
 
-  editPayroll(row: ReturnType<Store['report']>['payroll'][number]) {
+  editPayroll(row: PayrollRow) {
     const { id, salary, allowances, deductions } = row;
     this.payroll.set({ month: this.month(), instructorId: id, salary, allowances, deductions });
   }
@@ -152,6 +310,7 @@ export class Office {
       const value = this.payroll();
       if (!value) return;
       await this.store.savePayroll(value);
+      this.refreshReport();
       this.payroll.set(null);
       this.feedback.announce('Payroll terms saved for this month.');
     });
@@ -183,15 +342,13 @@ export class Office {
     });
   }
 
+  /** Downloads Laravel's export, so the file holds exactly the figures the server calculated. */
   exportReport(onlyPayroll = false) {
-    const report = this.report();
-    const prefix = onlyPayroll ? 'payroll' : 'finance';
-    downloadJSON(
-      `codemart-${prefix}-${report.month}.json`,
-      onlyPayroll
-        ? { month: report.month, currency: report.currency, payroll: report.payroll }
-        : report,
-    );
-    this.feedback.announce('JSON report downloaded.');
+    const month = this.month();
+    void this.feedback.attempt(async () => {
+      const data = await this.store.financeExport(month, onlyPayroll);
+      downloadJSON(`codemart-${onlyPayroll ? 'payroll' : 'finance'}-${month}.json`, data);
+      this.feedback.announce('JSON report downloaded.');
+    });
   }
 }

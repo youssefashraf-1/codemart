@@ -1,4 +1,17 @@
-import { Account, addMonths, cohorts, demoPassword, Receipt, today } from './domain';
+import {
+  Account,
+  addMonths,
+  cohorts,
+  demoPassword,
+  FinanceReport,
+  LedgerEntry,
+  monthlyReport,
+  monthOf,
+  Receipt,
+  Records,
+  today,
+  total,
+} from './domain';
 import { seed } from './seed';
 import { storageKeys } from './store';
 import { soundKey } from './feedback';
@@ -24,6 +37,66 @@ export function isolateStorage(): () => void {
       if (value === null) storage.removeItem(key);
       else storage.setItem(key, value);
     });
+}
+
+/** Laravel's monthly report shape, built from the mock records (backend/tests/finance_report.php checks Laravel's sums). */
+export function mockReport(records: Records, month: string): FinanceReport {
+  const base = monthlyReport(records, month);
+  const inMonth = (date: string | null) => !!date && monthOf(date) === month;
+  const ledger: LedgerEntry[] = [
+    ...records.orders
+      .filter((o) => inMonth(o.date))
+      .flatMap((o) =>
+        o.lines.map((l) => ({
+          id: `sale-${o.id}-${l.productId}`,
+          source: 'sale' as const,
+          ref: o.id,
+          date: o.date,
+          track: l.track,
+          label: l.name,
+          detail: l.kind,
+          amount: l.price,
+          royalty: l.royalty,
+          productId: l.productId,
+        })),
+      ),
+    ...records.invoices
+      .filter((i) => inMonth(i.paidOn))
+      .map((i) => ({
+        id: 'payment-' + i.id,
+        source: 'payment' as const,
+        ref: i.id,
+        date: i.paidOn!,
+        track: i.track,
+        label: i.label,
+        detail: i.id,
+        amount: i.amount,
+      })),
+    ...base.budgetEntries.map((b) => ({
+      id: 'budget-' + b.id,
+      source: b.type === 'Income' ? ('income' as const) : ('expense' as const),
+      ref: b.id,
+      date: b.date,
+      track: b.track,
+      label: b.label,
+      detail: b.type,
+      amount: b.amount,
+    })),
+    ...base.payroll.map((p) => ({
+      id: 'payroll-' + p.id,
+      source: 'payroll' as const,
+      ref: p.id,
+      date: addMonths(month + '-01', 1),
+      track: p.track,
+      label: p.name + ' · net pay',
+      detail: 'Salary and royalties',
+      amount: p.net,
+      royalty: p.royalties,
+    })),
+  ];
+  const income = total(base.departments.map((d) => d.income));
+  const expenses = total(base.departments.map((d) => d.expenses));
+  return { ...base, ledger, totals: { income, expenses, balance: total([income, -expenses]) } };
 }
 
 // Page tests use the API contract; the HTTP integration suite checks Laravel itself.
@@ -86,6 +159,12 @@ export function mockSessionApi() {
         lines,
       };
       orders.set(payload.requestId, receipt);
+      records.orders.unshift({
+        id: receipt.id,
+        studentId: receipt.studentId,
+        date: receipt.date,
+        lines: lines.map((l) => ({ ...l, instructorId: '', royalty: 0 })),
+      });
       bag = [];
       return Response.json(receipt, { status: 201 });
     }
@@ -107,6 +186,38 @@ export function mockSessionApi() {
             }
           : found,
       );
+    }
+    const report = /^finance\/reports\/(\d{4}-\d{2})(\/export|\/payroll)?$/.exec(path);
+    if (report && user && user.role !== 'student') {
+      const body = mockReport(records, report[1]);
+      return Response.json(
+        report[2] === '/payroll'
+          ? { month: body.month, currency: body.currency, payroll: body.payroll }
+          : body,
+      );
+    }
+    const traced = /^finance\/payments\/(.+)$/.exec(path);
+    if (traced && user && user.role !== 'student') {
+      const invoice = records.invoices.find((i) => i.id === decodeURIComponent(traced[1]));
+      if (!invoice?.paidOn)
+        return Response.json(
+          { message: 'No payment is recorded for this invoice.' },
+          { status: 404 },
+        );
+      return Response.json({
+        paymentId: 1,
+        invoiceId: invoice.id,
+        studentId: invoice.studentId,
+        studentName: records.accounts.find((a) => a.id === invoice.studentId)?.name ?? '',
+        track: invoice.track,
+        label: invoice.label,
+        installment: invoice.installment ?? null,
+        amount: invoice.amount,
+        invoiced: invoice.amount,
+        issuedOn: invoice.issuedOn,
+        dueOn: invoice.dueOn,
+        paidOn: invoice.paidOn,
+      });
     }
     const listed = cohorts.map((c) => ({
       ...c,

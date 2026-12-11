@@ -167,6 +167,49 @@ export interface Records {
   budget: BudgetEntry[];
 }
 
+/** One source record behind a monthly Finance figure, as Laravel returns it. */
+export type LedgerSource = 'sale' | 'payment' | 'income' | 'expense' | 'payroll';
+export interface LedgerEntry {
+  id: string;
+  source: LedgerSource;
+  /** Order number, invoice ID, budget entry ID or instructor ID. */
+  ref: string;
+  date: string;
+  track: Track;
+  label: string;
+  detail: string;
+  amount: number;
+  royalty?: number;
+  /** For sales: the order line's product. */
+  productId?: string;
+}
+
+/** The monthly report calculated by Laravel from MySQL; the same figures go into the JSON export. */
+export type FinanceReport = ReturnType<typeof monthlyReport> & {
+  totals: { income: number; expenses: number; balance: number };
+  ledger: LedgerEntry[];
+};
+
+/** A tuition payment as Accounting sees it when tracing a report entry. */
+export interface PaymentRecord {
+  paymentId: number;
+  invoiceId: string;
+  studentId: string;
+  studentName: string;
+  track: Track;
+  label: string;
+  installment: number | null;
+  amount: number;
+  invoiced: number;
+  issuedOn: string;
+  dueOn: string;
+  paidOn: string;
+}
+
+/** Installment number from the API, or from the "Installment N of 3" label of older records. */
+export const installmentNumber = (invoice: Invoice) =>
+  invoice.installment ?? (Number(/Installment (\d) of/.exec(invoice.label)?.[1]) || null);
+
 export const cohorts = [
   {
     track: 'Web',
