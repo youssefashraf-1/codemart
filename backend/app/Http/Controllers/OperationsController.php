@@ -40,27 +40,52 @@ class OperationsController
 
     public function checkout(Request $r)
     {
-        $data = $r->validate(['products' => 'required|array|min:1|max:100','products.*' => 'required|string|distinct',
-            'requestId' => 'required|uuid']);
-        $id = 'ORD-'.$data['requestId'];
-        DB::transaction(function () use ($id,$r,$data) {
-            DB::table('users')->where('id',$r->user()->id)->lockForUpdate()->firstOrFail();
-            if ($existing = DB::table('orders')->where('id',$id)->first()) {
-                abort_unless($existing->student_id === $r->user()->id,409);
-                return;
+        // The bag comes from the server session; the client only sends a key that identifies this checkout attempt.
+        $key = strtolower($r->validate(['requestId' => 'required|uuid'])['requestId']);
+        $student = $r->user()->id;
+        [$id, $created] = DB::transaction(function () use ($key, $student, $r) {
+            DB::table('users')->where('id', $student)->lockForUpdate()->firstOrFail();
+            if ($existing = DB::table('orders')->where('request_id', $key)->first()) {
+                abort_unless($existing->student_id === $student, 409, 'This checkout key belongs to another order.');
+                return [$existing->id, false];
             }
-            $products = DB::table('digital_products')->whereIn('id',$data['products'])->where('active',true)->lockForUpdate()->get();
-            abort_unless($products->count() === count($data['products']),422,'A product is unavailable.');
-            DB::table('orders')->insert(['id'=>$id,'student_id'=>$r->user()->id,'ordered_on'=>$this->today()->toDateString()]);
-            foreach ($products as $p) {
-                $i = $p->kind === 'Course' ? DB::table('instructors')->where('id',$p->instructor_id)->firstOrFail() : null;
-                DB::table('order_items')->insert(['order_id'=>$id,'product_id'=>$p->id,'product_title'=>$p->name,
-                    'track'=>$p->track,'kind'=>$p->kind,'instructor_id'=>$i?->id,'instructor_name'=>$i?->name,
-                    'sale_price'=>$p->price,'royalty_percent'=>$i?->royalty_percent ?? 0,
-                    'royalty_amount'=>round($p->price * ($i?->royalty_percent ?? 0) / 100,2)]);
+            $ids = BagController::ids($r);
+            abort_unless($ids, 422, 'Your bag is empty.');
+            $products = DB::table('digital_products')->whereIn('id', $ids)->lockForUpdate()->get()->keyBy('id');
+            $gone = collect($ids)->reject(fn ($id) => $products->get($id)?->active)
+                ->map(fn ($id) => $products->get($id)?->name ?? $id);
+            abort_if($gone->isNotEmpty(), 422, 'No longer available: '.$gone->join(', ').'. Remove it from your bag to continue.');
+            do { $id = 'ORD-'.$this->orderCode(); } while (DB::table('orders')->where('id', $id)->exists());
+            DB::table('orders')->insert(['id' => $id, 'request_id' => $key, 'student_id' => $student,
+                'ordered_on' => $this->today()->toDateString()]);
+            foreach ($ids as $productId) {
+                $p = $products[$productId];
+                $i = $p->kind === 'Course' ? DB::table('instructors')->where('id', $p->instructor_id)->firstOrFail() : null;
+                // Snapshot title, price, instructor and royalty as they are now; later catalog edits do not change this order.
+                DB::table('order_items')->insert(['order_id' => $id, 'product_id' => $p->id, 'product_title' => $p->name,
+                    'track' => $p->track, 'kind' => $p->kind, 'instructor_id' => $i?->id, 'instructor_name' => $i?->name,
+                    'sale_price' => $p->price, 'royalty_percent' => $i?->royalty_percent ?? 0,
+                    'royalty_amount' => self::royalty($p->price, $i?->royalty_percent ?? 0)]);
             }
+            return [$id, true];
         });
-        return ['id'=>$id];
+        if ($created) $r->session()->forget(BagController::KEY);
+        return response()->json(app(WorkspaceController::class)->receipt($r, $id), $created ? 201 : 200);
+    }
+
+    /** Royalty in EGP, rounded to the piastre. */
+    public static function royalty(float|string $price, float|string $percent): float
+    {
+        return round(((float) $price) * ((float) $percent) / 100, 2);
+    }
+
+    /** Six characters without look-alikes (no 0/O, 1/I/L), easy to read out between Student and Accounting. */
+    private function orderCode(): string
+    {
+        $alphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+        $code = '';
+        for ($n = 0; $n < 6; $n++) $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        return $code;
     }
 
     public function pay(Request $r, string $invoice)

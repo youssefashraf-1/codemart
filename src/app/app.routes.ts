@@ -35,6 +35,17 @@ export const routes: Routes = [
     title: 'Digital store · CodeMart',
   },
   {
+    path: 'store/:id',
+    loadComponent: () => import('./public/product').then((page) => page.Product),
+    title: 'Product · CodeMart',
+  },
+  {
+    path: 'orders/:id',
+    canActivate: [access('student', 'accountant', 'admin')],
+    loadComponent: () => import('./orders/receipt').then((page) => page.Receipt),
+    title: 'Order receipt · CodeMart',
+  },
+  {
     path: 'bag',
     loadComponent: () => import('./student/bag').then((page) => page.Bag),
     title: 'Shopping bag · CodeMart',

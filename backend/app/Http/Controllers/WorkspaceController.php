@@ -50,14 +50,60 @@ class WorkspaceController
                 'paidOn' => $i->paid_on, 'status' => Tuition::status($i->paid_on, $i->due_on, $today)]);
     }
 
+    /** Public product fields; expects instructor_name from a join with instructors. */
+    public static function product(object $p): array
+    {
+        return [
+            'id' => $p->id, 'name' => $p->name, 'track' => $p->track, 'kind' => $p->kind,
+            'description' => $p->description, 'price' => (float) $p->price,
+            'instructorId' => $p->instructor_id ?? '', 'instructorName' => $p->instructor_name ?? '',
+            'active' => (bool) $p->active,
+        ];
+    }
+
+    private function catalog(Request $r)
+    {
+        return DB::table('digital_products as p')->leftJoin('instructors as i', 'i.id', '=', 'p.instructor_id')
+            ->when($r->user()?->role !== 'admin', fn ($q) => $q->where('p.active', true))
+            ->select('p.*', 'i.name as instructor_name');
+    }
+
+    /** Visible products; ?track=Web|Data|Cyber and ?kind=Course|Template|Voucher filter on the server. */
     public function products(Request $r)
     {
-        return DB::table('digital_products')->when($r->user()?->role !== 'admin', fn ($q) => $q->where('active', true))
-            ->get()->map(fn ($p) => [
-                'id' => $p->id, 'name' => $p->name, 'track' => $p->track, 'kind' => $p->kind,
-                'description' => $p->description, 'price' => (float) $p->price,
-                'instructorId' => $p->instructor_id ?? '', 'active' => (bool) $p->active,
-            ]);
+        $f = $r->validate(['track' => 'nullable|in:Web,Data,Cyber', 'kind' => 'nullable|in:Course,Template,Voucher']);
+        return $this->catalog($r)
+            ->when($f['track'] ?? null, fn ($q, $track) => $q->where('p.track', $track))
+            ->when($f['kind'] ?? null, fn ($q, $kind) => $q->where('p.kind', $kind))
+            ->orderByRaw("FIELD(p.track,'Web','Data','Cyber')")->orderBy('p.name')
+            ->get()->map(fn ($p) => self::product($p));
+    }
+
+    public function productDetail(Request $r, string $product)
+    {
+        $p = $this->catalog($r)->where('p.id', $product)->first();
+        abort_unless($p, 404, 'This product is unavailable.');
+        return self::product($p);
+    }
+
+    /** One order with its saved lines. Students see their own; Accounting also sees instructor and royalty. */
+    private function order(object $o, bool $staff): array
+    {
+        $lines = DB::table('order_items')->where('order_id', $o->id)->orderBy('id')->get();
+        return ['id' => $o->id, 'date' => $o->ordered_on, 'studentId' => $o->student_id,
+            'total' => round($lines->sum('sale_price'), 2),
+            'lines' => $lines->map(fn ($l) => ['productId' => $l->product_id, 'name' => $l->product_title,
+                'track' => $l->track, 'kind' => $l->kind, 'price' => (float) $l->sale_price]
+                + ($staff ? ['instructorId' => $l->instructor_id ?? '', 'instructorName' => $l->instructor_name ?? '',
+                    'royaltyPercent' => (float) $l->royalty_percent, 'royalty' => (float) $l->royalty_amount] : []))];
+    }
+
+    public function financeOrder(string $order)
+    {
+        $o = DB::table('orders')->where('id', strtoupper(trim($order)))->first();
+        abort_unless($o, 404, 'No order has this number.');
+        $student = DB::table('profiles')->where('user_id', $o->student_id)->value('name');
+        return $this->order($o, true) + ['studentName' => $student ?? 'Deleted account'];
     }
 
     public function records(Request $r)
@@ -91,8 +137,7 @@ class WorkspaceController
     public function receipt(Request $r, string $order)
     {
         $row = DB::table('orders')->where('student_id', $r->user()->id)->where('id', $order)->firstOrFail();
-        return ['id' => $row->id, 'date' => $row->ordered_on, 'items' => DB::table('order_items')
-            ->where('order_id',$order)->get(['product_id','product_title','sale_price'])];
+        return $this->order($row, false);
     }
 
     public function download(Request $r, string $order, string $product)

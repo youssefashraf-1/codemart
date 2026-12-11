@@ -48,6 +48,10 @@ jobs:
         run: docker compose exec -T api php tests/tuition_unit.php
       - name: Enroll, pay one installment and reconcile with Accounting, including duplicate requests
         run: python3 backend/tests/tuition_http.py
+      - name: Unit-test checkout royalty rounding
+        run: docker compose exec -T api php tests/store_unit.php
+      - name: Shop with a server-session bag, check out once and keep receipts after catalog edits
+        run: python3 backend/tests/store_http.py
       - name: Show startup logs on failure
         if: failure()
         run: |

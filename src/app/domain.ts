@@ -32,7 +32,35 @@ export interface Product {
   kind: Kind;
   price: number;
   instructorId: string;
+  /** Sent by Laravel with catalog reads; empty for templates and vouchers. */
+  instructorName?: string;
   active: boolean;
+}
+
+/** The server-session bag. Items hidden from the catalog since they were added stay listed as unavailable. */
+export interface Bag {
+  items: (Product & { available: boolean })[];
+  total: number;
+  count: number;
+}
+
+/** An order as saved at checkout; staff copies add instructor and royalty to each line. */
+export interface Receipt {
+  id: string;
+  date: string;
+  studentId: string;
+  total: number;
+  studentName?: string;
+  lines: {
+    productId: string;
+    name: string;
+    track: Track;
+    kind: Kind;
+    price: number;
+    instructorName?: string;
+    royaltyPercent?: number;
+    royalty?: number;
+  }[];
 }
 
 export interface Instructor {

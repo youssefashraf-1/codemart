@@ -1,4 +1,4 @@
-import { Account, addMonths, cohorts, demoPassword, today } from './domain';
+import { Account, addMonths, cohorts, demoPassword, Receipt, today } from './domain';
 import { seed } from './seed';
 import { storageKeys } from './store';
 import { soundKey } from './feedback';
@@ -27,14 +27,87 @@ export function isolateStorage(): () => void {
 }
 
 // Page tests use the API contract; the HTTP integration suite checks Laravel itself.
+/** Set `api.failNextCheckout` to make the next POST /orders fail like a dropped connection. */
+export const api = { failNextCheckout: false, checkoutKeys: [] as string[] };
+
 export function mockSessionApi() {
   const records = seed();
   let user: Account | null = null;
+  let bag: string[] = []; // Laravel's session bag: survives login, cleared on logout.
+  const orders = new Map<string, Receipt>();
+  api.failNextCheckout = false;
+  api.checkoutKeys = [];
+  const bagBody = () => {
+    const items = bag
+      .map((id) => records.products.find((p) => p.id === id)!)
+      .map((p) => ({ ...p, available: p.active }));
+    const live = items.filter((i) => i.available);
+    return { items, total: live.reduce((sum, i) => sum + i.price, 0), count: live.length };
+  };
   return spyOn(window, 'fetch').and.callFake(async (url, options) => {
     const path = String(url).replace('/api/', '');
+    const method = options?.method ?? 'GET';
     const payload = JSON.parse(String(options?.body ?? '{}'));
     if (path === 'me') return Response.json({ user });
     if (path === 'products') return Response.json(records.products);
+    if (path.startsWith('products/')) {
+      const item = records.products.find((p) => 'products/' + p.id === path);
+      return item
+        ? Response.json({ ...item, instructorName: item.instructorId ? 'Dina Sami' : '' })
+        : Response.json({ message: 'This product is unavailable.' }, { status: 404 });
+    }
+    if (path === 'bag') return Response.json(bagBody());
+    const bagItem = /^bag\/(.+)$/.exec(path);
+    if (bagItem) {
+      const id = decodeURIComponent(bagItem[1]);
+      bag = method === 'DELETE' ? bag.filter((b) => b !== id) : [...new Set([...bag, id])];
+      return Response.json(bagBody());
+    }
+    if (path === 'orders' && method === 'POST' && user) {
+      api.checkoutKeys.push(payload.requestId);
+      if (api.failNextCheckout) {
+        api.failNextCheckout = false;
+        return Response.json({ message: 'The request failed.' }, { status: 500 });
+      }
+      const existing = orders.get(payload.requestId);
+      if (existing) return Response.json(existing);
+      const lines = bagBody().items.map(({ id, name, track, kind, price }) => ({
+        productId: id,
+        name,
+        track,
+        kind,
+        price,
+      }));
+      const receipt: Receipt = {
+        id: 'ORD-TEST' + String(orders.size + 1).padStart(2, '0'),
+        date: today(),
+        studentId: user.id,
+        total: lines.reduce((sum, l) => sum + l.price, 0),
+        lines,
+      };
+      orders.set(payload.requestId, receipt);
+      bag = [];
+      return Response.json(receipt, { status: 201 });
+    }
+    const order = /^(finance\/)?orders\/([^/]+)$/.exec(path);
+    if (order && user) {
+      const found = [...orders.values()].find((o) => o.id === order[2]);
+      if (!found) return Response.json({ message: 'No order has this number.' }, { status: 404 });
+      return Response.json(
+        order[1]
+          ? {
+              ...found,
+              studentName: 'Nour Hassan',
+              lines: found.lines.map((l) => ({
+                ...l,
+                instructorName: 'Dina Sami',
+                royaltyPercent: 12,
+                royalty: l.price * 0.12,
+              })),
+            }
+          : found,
+      );
+    }
     const listed = cohorts.map((c) => ({
       ...c,
       installments: [c.price / 3, c.price / 3, c.price / 3],
@@ -63,10 +136,12 @@ export function mockSessionApi() {
       user = records.accounts.find((a) => a.username === payload.username) ?? null;
       if (!user || payload.password !== demoPassword)
         return Response.json({ message: 'Username or password is incorrect.' }, { status: 422 });
+      if (user.role !== 'student') bag = [];
       return Response.json({ user });
     }
     if (path === 'logout') {
       user = null;
+      bag = [];
       return new Response(null, { status: 204 });
     }
     if (path === 'student/workspace' && user) {

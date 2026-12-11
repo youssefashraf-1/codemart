@@ -17,6 +17,19 @@
       </button>
     </div>
   </header>
+  <form class="order-lookup" role="search" (ngSubmit)="openOrder()">
+    <label
+      >Open an order
+      <input
+        name="order"
+        placeholder="ORD-7K2Q9X"
+        autocomplete="off"
+        spellcheck="false"
+        [(ngModel)]="orderNumber"
+        required
+    /></label>
+    <button class="button ink small" [disabled]="!orderNumber.trim()">Open</button>
+  </form>
   <nav class="tabs" aria-label="Finance sections">
     @for (item of menu(); track item) {
       <button

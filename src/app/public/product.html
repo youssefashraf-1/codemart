@@ -1,0 +1,51 @@
+<div class="shell page">
+  <a class="back-link" routerLink="/store" [queryParams]="item() ? { track: item()!.track } : {}"
+    ><span aria-hidden="true">←</span> Digital store</a
+  >
+  @if (item(); as item) {
+    <article class="product product-detail">
+      <div class="product-art" [attr.data-track]="item.track">
+        <span class="eyebrow">{{ item.track }}</span>
+        <span class="product-glyph" aria-hidden="true">{{
+          item.kind === 'Course' ? '&lt;/&gt;' : item.kind === 'Template' ? '▥' : '◇'
+        }}</span>
+      </div>
+      <div class="product-body">
+        <p class="eyebrow">{{ item.track }} · {{ item.kind }}</p>
+        <h1>{{ item.name }}</h1>
+        @if (item.instructorName) {
+          <p class="instructor">By {{ item.instructorName }}</p>
+        }
+        <p>{{ item.description }}</p>
+        <div class="product-actions">
+          <strong>{{ money(item.price) }}</strong>
+          @if (!store.user() || store.canAccess('student')) {
+            <button
+              type="button"
+              class="button"
+              [class.ink]="!inBag(item.id)"
+              [class.light]="inBag(item.id)"
+              [disabled]="busy()"
+              (click)="toggle(item)"
+            >
+              {{ inBag(item.id) ? 'Remove from bag' : 'Add to bag' }}
+            </button>
+            @if (inBag(item.id)) {
+              <a class="button ink" routerLink="/bag"
+                >Go to bag <span aria-hidden="true">↗</span></a
+              >
+            }
+          }
+        </div>
+      </div>
+    </article>
+  } @else if (error()) {
+    <section class="empty" role="alert">
+      <h1>Product not found.</h1>
+      <p>{{ error() }}</p>
+      <a class="button ink" routerLink="/store">Browse the store</a>
+    </section>
+  } @else {
+    <p class="muted" role="status">Loading product…</p>
+  }
+</div>

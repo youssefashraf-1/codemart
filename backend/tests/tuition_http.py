@@ -1,65 +1,8 @@
 """Phase 4 journey on the seeded Compose stack: enroll, see three installments, pay one, Accounting sees one payment.
 Fires simultaneous duplicate requests to prove Laravel and MySQL accept each enrollment and payment once."""
-import http.cookiejar
-import json
-import subprocess
-import threading
 import uuid
-from urllib.error import HTTPError
-from urllib.parse import unquote
-from urllib.request import build_opener, HTTPCookieProcessor, Request
 
-BASE = 'http://127.0.0.1:8000/api/'
-
-
-class Client:
-    def __init__(self):
-        self.jar = http.cookiejar.CookieJar()
-        self.opener = build_opener(HTTPCookieProcessor(self.jar))
-
-    def call(self, path, method='GET', body=None, expected=200):
-        status, data = self.raw(path, method, body)
-        assert status == expected, (method, path, status, expected, data)
-        return data
-
-    def raw(self, path, method='GET', body=None):
-        headers = {'Accept': 'application/json', 'Content-Type': 'application/json'}
-        for cookie in self.jar:
-            if cookie.name == 'XSRF-TOKEN':
-                headers['X-XSRF-TOKEN'] = unquote(cookie.value)
-        data = None if body is None else json.dumps(body).encode()
-        try:
-            res = self.opener.open(Request(BASE + path, data, headers, method=method))
-        except HTTPError as error:
-            res = error
-        raw = res.read()
-        return res.status, (json.loads(raw) if raw and 'json' in res.headers.get('Content-Type', '') else None)
-
-    def login(self, name, password='Demo@2026'):
-        self.call('me')
-        return self.call('login', 'POST', {'username': name, 'password': password})['user']
-
-
-def burst(calls):
-    """Start every request at the same moment and return the status codes."""
-    gate = threading.Barrier(len(calls))
-    codes = [None] * len(calls)
-
-    def run(i, fn):
-        gate.wait()
-        codes[i] = fn()[0]
-    threads = [threading.Thread(target=run, args=(i, fn)) for i, fn in enumerate(calls)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
-    return sorted(codes)
-
-
-def sql(query):
-    out = subprocess.run(['docker', 'compose', 'exec', '-T', 'db', 'mysql', '-ucodemart', '-pcodemart_dev',
-                          'codemart', '-Nse', query], check=True, capture_output=True, text=True).stdout
-    return out.strip()
+from codemart_client import Client, burst, sql
 
 
 guest = Client()

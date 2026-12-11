@@ -32,7 +32,9 @@
         <article class="panel order">
           <header>
             <div>
-              <h2>{{ order.id }}</h2>
+              <h2>
+                <a [routerLink]="['/orders', order.id]">{{ order.id }}</a>
+              </h2>
               <p>{{ order.date | date: 'mediumDate' }}</p>
             </div>
             <strong>{{ money(sumOrder(order)) }}</strong>

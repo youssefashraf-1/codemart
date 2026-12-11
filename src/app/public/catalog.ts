@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Feedback } from '../feedback';
 import { kinds, money, Product, tracks } from '../domain';
 import { Store } from '../store';
 
 @Component({
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './catalog.html',
 })
 export class Catalog {
@@ -14,7 +15,10 @@ export class Catalog {
   protected readonly tracks = tracks;
   protected readonly kinds = kinds;
   protected readonly money = money;
-  protected readonly trackFilter = signal(this.store.preferredTrack() ?? 'All');
+  private readonly linkedTrack = inject(ActivatedRoute).snapshot.queryParamMap.get('track');
+  protected readonly trackFilter = signal<string>(
+    tracks.find((t) => t === this.linkedTrack) ?? this.store.preferredTrack() ?? 'All',
+  );
   protected readonly kindFilter = signal('All');
   protected readonly search = signal('');
   protected readonly filtered = computed(() => {
@@ -36,11 +40,15 @@ export class Catalog {
   inBag(id: string) {
     return this.store.cart().some((product) => product.id === id);
   }
+  protected readonly busy = signal<string | null>(null);
   toggle(product: Product) {
-    const remove = this.inBag(product.id);
-    this.feedback.attempt(() => {
-      this.store.toggleCart(product.id);
-      this.feedback.announce(`${product.name} ${remove ? 'removed from' : 'added to'} your bag.`);
-    });
+    if (this.busy()) return;
+    this.busy.set(product.id);
+    void this.feedback
+      .attempt(async () => {
+        const added = await this.store.toggleCart(product.id);
+        this.feedback.announce(`${product.name} ${added ? 'added to' : 'removed from'} your bag.`);
+      })
+      .finally(() => this.busy.set(null));
   }
 }

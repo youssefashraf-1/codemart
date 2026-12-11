@@ -79,6 +79,7 @@ class AccountController
         $data['username'] = strtolower($data['username']);
         if (!Auth::attempt($data)) throw ValidationException::withMessages(['username' => 'Username or password is incorrect.']);
         $request->session()->regenerate();
+        if ($request->user()->role !== 'student') $request->session()->forget(BagController::KEY);
         return $this->current($request);
     }
 

@@ -1,7 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Feedback } from '../feedback';
-import { money, total } from '../domain';
+import { money } from '../domain';
 import { Store } from '../store';
 
 @Component({
@@ -13,20 +13,31 @@ export class Bag {
   private readonly router = inject(Router);
   private readonly feedback = inject(Feedback);
   protected readonly money = money;
-  protected readonly subtotal = computed(() => total(this.store.cart().map((item) => item.price)));
+  protected readonly placing = signal(false);
+  protected readonly failure = signal('');
 
-  remove(id: string) {
-    this.feedback.attempt(async () => {
-      this.store.toggleCart(id);
-      this.feedback.announce('Item removed from your bag.');
+  remove(id: string, name: string) {
+    void this.feedback.attempt(async () => {
+      await this.store.toggleCart(id);
+      this.feedback.announce(`${name} removed from your bag.`);
     });
   }
 
-  checkout() {
-    this.feedback.attempt(async () => {
-      const order = await this.store.checkout();
-      this.feedback.announce(`Demo order ${order} placed. Find your items in My learning.`);
-      void this.router.navigate(['/student'], { queryParams: { view: 'orders' } });
-    });
+  /** The button locks while Laravel works; a failure keeps the bag and offers a retry with the same checkout key. */
+  async checkout() {
+    if (this.placing()) return;
+    this.placing.set(true);
+    this.failure.set('');
+    try {
+      const receipt = await this.store.checkout();
+      this.feedback.announce(`Order ${receipt.id} placed. Your downloads are ready.`);
+      void this.router.navigate(['/orders', receipt.id]);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Checkout failed.';
+      this.failure.set(message);
+      this.feedback.announce(message, 'error');
+    } finally {
+      this.placing.set(false);
+    }
   }
 }

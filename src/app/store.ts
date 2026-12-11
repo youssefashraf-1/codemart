@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
   Account,
+  Bag,
   BudgetEntry,
   Cohort,
   CohortDetail,
@@ -8,6 +9,7 @@ import {
   PayrollTerms,
   Preferences,
   Product,
+  Receipt,
   Records,
   Role,
   Track,
@@ -66,23 +68,17 @@ export class Store {
   readonly preferredTrack = signal<Track | null>(
     tracks.find((t) => t === cookie(storageKeys.track)) ?? null,
   );
-  private readonly carts = signal(this.readCarts());
-  readonly cart = computed(() => {
-    const ids = this.carts()[this.user()?.id ?? 'guest'] ?? [];
-    return this.products().filter((p) => ids.includes(p.id));
-  });
+  // The bag itself lives in the Laravel session; this is the latest copy the server returned.
+  private readonly bag = signal<Bag>({ items: [], total: 0, count: 0 });
+  readonly cart = computed(() => this.bag().items);
+  readonly bagTotal = computed(() => this.bag().total);
+  readonly bagReady = computed(
+    () => this.cart().length > 0 && this.cart().every((i) => i.available),
+  );
   private checkoutKey = '';
   /** Invoice IDs with a payment request in flight, so a double-click cannot send a second one. */
   private readonly payingIds = signal<ReadonlySet<string>>(new Set());
   readonly paying = this.payingIds.asReadonly();
-
-  private readCarts(): Record<string, string[]> {
-    try {
-      return JSON.parse(sessionStorage.getItem(storageKeys.cart) ?? '{}') ?? {};
-    } catch {
-      return {};
-    }
-  }
 
   private async request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
@@ -115,18 +111,36 @@ export class Store {
   private clearIdentity() {
     this.identity.set(null);
     this.records.set(emptyRecords());
-    this.checkoutKey = '';
+    this.setBag({ items: [], total: 0, count: 0 });
+  }
+
+  private setBag(bag: Bag) {
+    const before = this.bag()
+      .items.map((i) => i.id)
+      .join();
+    this.bag.set(bag);
+    // A different bag is a different checkout attempt; an unchanged bag reuses the key so retries stay idempotent.
+    if (bag.items.map((i) => i.id).join() !== before) this.checkoutKey = '';
   }
 
   private async load(user: Account | null) {
     this.clearIdentity();
     if (user) {
       const path = user.role === 'student' ? 'student/workspace' : 'finance/workspace';
-      const records = await this.request<Records>(path);
+      const [records, bag] = await Promise.all([
+        this.request<Records>(path),
+        user.role === 'student' ? this.request<Bag>('bag') : null,
+      ]);
       this.records.set(records);
       this.identity.set(user);
+      if (bag) this.setBag(bag);
     } else {
-      this.records.set({ ...emptyRecords(), products: await this.request<Product[]>('products') });
+      const [products, bag] = await Promise.all([
+        this.request<Product[]>('products'),
+        this.request<Bag>('bag'),
+      ]);
+      this.records.set({ ...emptyRecords(), products });
+      this.setBag(bag);
     }
   }
 
@@ -134,6 +148,7 @@ export class Store {
     // Discard obsolete local credentials and role claims from Milestone 1.
     localStorage.removeItem(storageKeys.records);
     sessionStorage.removeItem(storageKeys.session);
+    sessionStorage.removeItem(storageKeys.cart); // The bag moved to the server session.
     await this.load((await this.request<{ user: Account | null }>('me')).user);
   }
 
@@ -168,13 +183,7 @@ export class Store {
   private async signIn(path: string, data: unknown) {
     await this.request('me'); // Obtain a fresh CSRF cookie, including after an expired session.
     const { user } = await this.request<{ user: Account }>(path, 'POST', data);
-    await this.load(user);
-    const carts = { ...this.carts() };
-    if (user.role === 'student' && carts['guest']?.length) {
-      carts[user.id] = [...new Set([...(carts[user.id] ?? []), ...carts['guest']])];
-      delete carts['guest'];
-      this.saveCarts(carts);
-    }
+    await this.load(user); // Laravel keeps the guest's session bag when a student signs in.
   }
 
   login(username: string, password: string) {
@@ -198,22 +207,14 @@ export class Store {
     await this.load(null);
   }
 
-  private saveCarts(carts: Record<string, string[]>) {
-    sessionStorage.setItem(storageKeys.cart, JSON.stringify(carts));
-    this.carts.set(carts);
-    this.checkoutKey = '';
-  }
-
-  toggleCart(id: string) {
+  async toggleCart(id: string) {
     const user = this.user();
     if (user && user.role !== 'student') throw new Error('Switch to a student account to shop.');
-    if (!this.products().some((p) => p.id === id)) throw new Error('This product is unavailable.');
-    const key = user?.id ?? 'guest',
-      current = this.carts()[key] ?? [];
-    this.saveCarts({
-      ...this.carts(),
-      [key]: current.includes(id) ? current.filter((p) => p !== id) : [...current, id],
-    });
+    const inBag = this.cart().some((p) => p.id === id);
+    this.setBag(
+      await this.request<Bag>('bag/' + encodeURIComponent(id), inBag ? 'DELETE' : 'POST'),
+    );
+    return !inBag;
   }
 
   private async write<T>(path: string, method: string, body?: unknown) {
@@ -228,16 +229,23 @@ export class Store {
     return result;
   }
 
+  /** Places the order for the server-side bag. Retrying after a failure reuses the key, so it cannot buy twice. */
   async checkout() {
-    const user = this.user();
-    if (!user || !this.cart().length) throw new Error('Sign in and add an item to your bag first.');
+    if (!this.canAccess('student') || !this.cart().length)
+      throw new Error('Sign in and add an item to your bag first.');
+    if (!this.bagReady()) throw new Error('Remove unavailable items from your bag to continue.');
     this.checkoutKey ||= crypto.randomUUID();
-    const result = await this.write<{ id: string }>('orders', 'POST', {
-      products: this.cart().map((p) => p.id),
-      requestId: this.checkoutKey,
-    });
-    this.saveCarts({ ...this.carts(), [user.id]: [] });
-    return result.id;
+    const receipt = await this.write<Receipt>('orders', 'POST', { requestId: this.checkoutKey });
+    this.setBag(await this.request<Bag>('bag'));
+    return receipt;
+  }
+  product(id: string) {
+    return this.request<Product>('products/' + encodeURIComponent(id));
+  }
+  receipt(id: string) {
+    return this.request<Receipt>(
+      (this.canAccess('student') ? 'orders/' : 'finance/orders/') + encodeURIComponent(id),
+    );
   }
   listCohorts() {
     return this.request<Cohort[]>('cohorts');

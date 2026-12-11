@@ -43,7 +43,12 @@
         </div>
         <div class="product-body">
           <p class="eyebrow">{{ product.kind }}</p>
-          <h2>{{ product.name }}</h2>
+          <h2>
+            <a [routerLink]="['/store', product.id]">{{ product.name }}</a>
+          </h2>
+          @if (product.instructorName) {
+            <p class="instructor">By {{ product.instructorName }}</p>
+          }
           <p>{{ product.description }}</p>
           <div class="product-actions">
             <strong>{{ money(product.price) }}</strong>
@@ -58,6 +63,7 @@
                   product.name +
                   (inBag(product.id) ? ' from bag' : ' to bag')
                 "
+                [disabled]="busy() === product.id"
                 (click)="toggle(product)"
               >
                 {{ inBag(product.id) ? 'Remove' : 'Add to bag' }}

@@ -1,0 +1,103 @@
+<div class="shell page">
+  @if (order(); as order) {
+    <header class="page-head">
+      <p class="eyebrow">{{ staff() ? 'Accounting copy' : 'Your receipt' }}</p>
+      <h1>
+        Order <span class="order-number">{{ order.id }}</span>
+      </h1>
+      <p>
+        {{ order.date | date: 'mediumDate' }}
+        @if (staff()) {
+          · {{ order.studentName }}
+        }
+      </p>
+    </header>
+    <section class="panel receipt" [attr.aria-label]="'Items in order ' + order.id">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              @if (staff()) {
+                <th scope="col">Instructor</th>
+                <th scope="col">Royalty</th>
+              }
+              <th scope="col">Price</th>
+              @if (!staff()) {
+                <th scope="col"><span class="visually-hidden">Download</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of order.lines; track line.productId) {
+              <tr>
+                <td>
+                  <strong>{{ line.name }}</strong><span class="cell-note"
+                    >{{ line.track }} · {{ line.kind }}</span
+                  >
+                </td>
+                @if (staff()) {
+                  <td>{{ line.instructorName || '—' }}</td>
+                  <td>
+                    {{ money(line.royalty ?? 0) }}
+                    @if (line.royaltyPercent) {
+                      <span class="cell-note">{{ line.royaltyPercent }}% of sale</span>
+                    }
+                  </td>
+                }
+                <td>{{ money(line.price) }}</td>
+                @if (!staff()) {
+                  <td>
+                    <button
+                      class="button light small"
+                      (click)="download(line.productId)"
+                      [attr.aria-label]="'Download ' + line.name"
+                    >
+                      Download <span aria-hidden="true">↓</span>
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Amount paid</th>
+              @if (staff()) {
+                <td></td>
+                <td>
+                  <strong>{{ money(royalties()) }}</strong>
+                </td>
+              }
+              <td>
+                <strong>{{ money(order.total) }}</strong>
+              </td>
+              @if (!staff()) {
+                <td></td>
+              }
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="muted">
+        Prices, instructors and royalties are saved as they were at checkout and stay the same if
+        the catalog changes.
+      </p>
+    </section>
+    @if (staff()) {
+      <a class="button ink" routerLink="/office">Back to Finance</a>
+    } @else {
+      <a class="button ink" routerLink="/student" [queryParams]="{ view: 'orders' }"
+        >All my orders</a
+      >
+    }
+  } @else if (error()) {
+    <section class="empty" role="alert">
+      <h1>Order not found.</h1>
+      <p>{{ error() }}</p>
+      <a class="button ink" [routerLink]="staff() ? '/office' : '/student'">Go back</a>
+    </section>
+  } @else {
+    <p class="muted" role="status">Loading order…</p>
+  }
+</div>

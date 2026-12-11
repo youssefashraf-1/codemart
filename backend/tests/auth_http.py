@@ -66,8 +66,9 @@ student.call('enrollments','POST',{'track':'Data'},204)
 student.call('enrollments','POST',{'track':'Data'},409)
 fees = [i['amount'] for i in student.call('student/workspace')['invoices'] if i['track']=='Data']
 assert fees == [3500,3500,3500]
-order = {'products':['angular'],'requestId':str(uuid.uuid4())}
-receipt = student.call('orders','POST',order)
+student.call('bag/angular','POST',{})
+order = {'requestId':str(uuid.uuid4())}
+receipt = student.call('orders','POST',order,201)
 assert student.call('orders','POST',order) == receipt
 
 finance = Client()

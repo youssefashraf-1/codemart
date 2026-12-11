@@ -1,6 +1,6 @@
 import { Store, storageKeys } from './store';
 import { demoPassword } from './domain';
-import { isolateStorage, mockSessionApi } from './testing';
+import { api, isolateStorage, mockSessionApi } from './testing';
 
 describe('CodeMart server-backed session', () => {
   let store: Store;
@@ -33,9 +33,10 @@ describe('CodeMart server-backed session', () => {
 
   it('keeps a guest bag through login and stores no local identity or credentials', async () => {
     await store.restore();
-    store.toggleCart('angular');
+    await store.toggleCart('angular');
     await store.login('student', demoPassword);
     expect(store.cart().map((p) => p.id)).toEqual(['angular']);
+    expect(sessionStorage.getItem(storageKeys.cart)).toBeNull();
     expect(localStorage.getItem(storageKeys.records)).toBeNull();
     expect(sessionStorage.getItem(storageKeys.session)).toBeNull();
     await store.logout();
@@ -53,5 +54,20 @@ describe('CodeMart server-backed session', () => {
     expect(payments()).toBe(1);
     expect(store.paying().size).toBe(0);
     expect(store.invoices().find((invoice) => invoice.id === due.id)?.paidOn).toBeTruthy();
+  });
+
+  it('retries a failed checkout with the same key and starts a new key for a new bag', async () => {
+    await store.login('student', demoPassword);
+    await store.toggleCart('angular');
+    api.failNextCheckout = true;
+    await expectAsync(store.checkout()).toBeRejected();
+    expect(store.cart().map((p) => p.id)).toEqual(['angular']);
+    const receipt = await store.checkout();
+    expect(receipt.total).toBe(1250);
+    expect(store.cart()).toEqual([]);
+    expect(api.checkoutKeys[0]).toBe(api.checkoutKeys[1]);
+    await store.toggleCart('starter');
+    await store.checkout();
+    expect(api.checkoutKeys[2]).not.toBe(api.checkoutKeys[0]);
   });
 });

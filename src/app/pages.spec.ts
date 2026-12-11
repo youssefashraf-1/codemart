@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { routes } from './app.routes';
 import { demoPassword } from './domain';
 import { Office } from './office/office';
@@ -7,8 +8,10 @@ import { Auth } from './public/auth';
 import { Profile } from './student/profile';
 import { Learning } from './student/learning';
 import { Cohorts } from './public/cohorts';
+import { Bag } from './student/bag';
+import { Receipt } from './orders/receipt';
 import { Store } from './store';
-import { isolateStorage, mockSessionApi } from './testing';
+import { api, isolateStorage, mockSessionApi } from './testing';
 
 function routeFor(path: string) {
   return { snapshot: { routeConfig: { path }, queryParamMap: new Map() } };
@@ -126,5 +129,66 @@ describe('CodeMart pages', () => {
     }
     expect(page.querySelectorAll('.installment-preview li').length).toBe(3);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  async function settle(fixture: { detectChanges(): void }, done: () => boolean) {
+    for (let i = 0; i < 50 && !done(); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      fixture.detectChanges();
+    }
+  }
+
+  it('bag keeps its items after a failed checkout and offers a retry', async () => {
+    await store.login('student', demoPassword);
+    await store.toggleCart('angular');
+    api.failNextCheckout = true;
+    const fixture = TestBed.createComponent(Bag);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    const button = () =>
+      Array.from(page.querySelectorAll<HTMLButtonElement>('aside button')).at(-1)!;
+    expect(page.textContent).toContain('Angular in Practice');
+    button().click();
+    fixture.detectChanges();
+    expect(button().disabled).toBeTrue();
+    expect(button().textContent).toContain('Placing order');
+    await settle(fixture, () => !!page.querySelector('.form-error'));
+    expect(page.querySelector('.form-error')?.textContent).toContain('Your bag is unchanged');
+    expect(button().textContent).toContain('Try again');
+    expect(page.textContent).toContain('Angular in Practice');
+  });
+
+  it('one order number opens a student receipt and an Accounting copy with the royalty', async () => {
+    await store.login('student', demoPassword);
+    await store.toggleCart('angular');
+    const { id } = await store.checkout();
+    const open = async () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter(routes),
+          { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id })) } },
+          { provide: Store, useValue: store },
+        ],
+      });
+      const fixture = TestBed.createComponent(Receipt);
+      fixture.detectChanges();
+      const page: HTMLElement = fixture.nativeElement;
+      await settle(fixture, () => !!page.querySelector('table'));
+      return page;
+    };
+    let page = await open();
+    expect(page.querySelector('h1')?.textContent).toContain(id);
+    expect(page.textContent).toContain('EGP 1,250');
+    expect(page.textContent).toContain('Download');
+    expect(page.textContent).not.toContain('Royalty');
+    await store.logout();
+    await store.login('finance', demoPassword);
+    page = await open();
+    expect(page.textContent).toContain('Accounting copy');
+    expect(page.textContent).toContain(id);
+    expect(page.textContent).toContain('Dina Sami');
+    expect(page.textContent).toContain('EGP 150');
+    expect(page.textContent).not.toContain('Download');
   });
 });

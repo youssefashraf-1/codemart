@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   BudgetEntry,
   Invoice,
@@ -29,6 +30,7 @@ const sections: Section[] = ['Overview', 'Student fees', 'Payroll'];
 export class Office {
   protected readonly store = inject(Store);
   private readonly feedback = inject(Feedback);
+  private readonly router = inject(Router);
   protected readonly section = signal<Section>('Overview');
   protected readonly menu = computed<Section[]>(() =>
     this.store.canAccess('admin') ? [...sections, 'Catalog'] : sections,
@@ -63,6 +65,12 @@ export class Office {
   > | null>(null);
   protected readonly payroll = signal<PayrollTerms | null>(null);
   protected readonly product = signal<Product | null>(null);
+
+  protected orderNumber = '';
+  openOrder() {
+    const id = this.orderNumber.trim().toUpperCase();
+    if (id) void this.router.navigate(['/orders', id]);
+  }
 
   select(section: Section) {
     this.section.set(section);
