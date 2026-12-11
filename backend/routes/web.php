@@ -11,8 +11,8 @@ Route::prefix('api')->middleware('cache.headers:private;no_store')->group(functi
     Route::get('cohorts', [WorkspaceController::class, 'cohorts']);
     Route::get('cohorts/{track}', [WorkspaceController::class, 'cohortDetail']);
     Route::get('products', [WorkspaceController::class, 'products']);
-    Route::post('login', [AccountController::class, 'login'])->middleware('throttle:12,1');
-    Route::post('register', [AccountController::class, 'register'])->middleware('throttle:8,1');
+    Route::post('login', [AccountController::class, 'login'])->middleware('throttle:login');
+    Route::post('register', [AccountController::class, 'register'])->middleware('throttle:register');
     Route::middleware('auth')->group(function () {
         Route::post('logout', [AccountController::class, 'logout']);
         Route::get('profile', [AccountController::class, 'current']);

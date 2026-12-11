@@ -109,6 +109,17 @@ guest.call('profile','DELETE',{'password':person['password']},204)
 guest.call('profile',expected=401)
 guest.call('login','POST',{'username':person['username'],'password':person['password']},422)
 
+# Rate limits: 12 failed logins lock out that username only; other logins and signups keep their own budgets.
+attacker = Client()
+attacker.call('me')
+for _ in range(12):
+    attacker.call('login', 'POST', {'username': 'nobody', 'password': 'wrong-guess'}, 422)
+attacker.call('login', 'POST', {'username': 'nobody', 'password': 'wrong-guess'}, 429)
+assert Client().login('admin')['role'] == 'admin'
+fresh = Client()
+fresh.call('me')
+fresh.call('register', 'POST', {**person, 'username': 'ratecheck', 'email': 'ratecheck@example.test'}, 201)
+
 # Age only the disposable test runner's file sessions to exercise Laravel's real idle timeout.
 subprocess.run(['docker','compose','exec','-T','api','sh','-c',
                 'find storage/framework/sessions -type f ! -name .gitignore -exec touch -d "3 hours ago" {} +'],check=True)
