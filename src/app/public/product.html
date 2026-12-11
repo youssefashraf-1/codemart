@@ -1,0 +1,19 @@
+<div class="shell page">
+  <a class="back-link" routerLink="/store" [queryParams]="item() ? { track: item()!.track } : {}"
+    ><span aria-hidden="true">←</span> Digital store</a
+  >
+  @if (item(); as item) {
+    <article class="jacket-detail" [attr.aria-label]="item.name">
+      <h1 class="visually-hidden">{{ item.name }}</h1>
+      <app-jacket [product]="item" [spread]="true" />
+    </article>
+  } @else if (error()) {
+    <section class="empty" role="alert">
+      <h1>Product not found.</h1>
+      <p>{{ error() }}</p>
+      <a class="button ink" routerLink="/store">Browse the store</a>
+    </section>
+  } @else {
+    <p class="muted" role="status">Loading product…</p>
+  }
+</div>

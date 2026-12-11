@@ -1,0 +1,359 @@
+{
+  "cohorts": [
+    {
+      "track": "Web",
+      "name": "Full-stack Web",
+      "mark": "</>",
+      "title": "Build for the browser.",
+      "detail": "Build and ship an Angular application, from accessible interfaces to integration with an API.",
+      "weeks": 12,
+      "tuition": 12000
+    },
+    {
+      "track": "Data",
+      "name": "Applied Data",
+      "mark": "▥",
+      "title": "Find the signal.",
+      "detail": "Clean datasets, query them with SQL, and turn the results into dashboards that answer real questions.",
+      "weeks": 10,
+      "tuition": 10500
+    },
+    {
+      "track": "Cyber",
+      "name": "Cyber Defense",
+      "mark": "◇",
+      "title": "Think like a defender.",
+      "detail": "Study identity, logging, and web security, then design and document defensive controls.",
+      "weeks": 12,
+      "tuition": 11400
+    }
+  ],
+  "users": [
+    {
+      "id": "student-demo",
+      "username": "student",
+      "email": "student@codemart.example",
+      "role": "student",
+      "name": "Nour Hassan",
+      "track": "Web",
+      "card_last_four": "4242",
+      "schedule": "Weekday evenings",
+      "updates": true,
+      "demo_login": true
+    },
+    {
+      "id": "accountant-demo",
+      "username": "finance",
+      "email": "finance@codemart.example",
+      "role": "accountant",
+      "name": "Salma Adel",
+      "track": "Web",
+      "card_last_four": null,
+      "schedule": "Weekday evenings",
+      "updates": true,
+      "demo_login": true
+    },
+    {
+      "id": "admin-demo",
+      "username": "admin",
+      "email": "admin@codemart.example",
+      "role": "admin",
+      "name": "Omar Nabil",
+      "track": "Web",
+      "card_last_four": null,
+      "schedule": "Weekday evenings",
+      "updates": true,
+      "demo_login": true
+    },
+    {
+      "id": "data-demo",
+      "username": "malak",
+      "email": "malak@codemart.example",
+      "role": "student",
+      "name": "Malak Farid",
+      "track": "Data",
+      "card_last_four": "4242",
+      "schedule": null,
+      "updates": false,
+      "demo_login": false
+    },
+    {
+      "id": "cyber-demo",
+      "username": "ali",
+      "email": "ali@codemart.example",
+      "role": "student",
+      "name": "Ali Tarek",
+      "track": "Cyber",
+      "card_last_four": "4242",
+      "schedule": null,
+      "updates": false,
+      "demo_login": false
+    }
+  ],
+  "instructors": [
+    {
+      "id": "dina",
+      "name": "Dina Sami",
+      "track": "Web",
+      "salary": 5500,
+      "royalty_percent": 12
+    },
+    {
+      "id": "karim",
+      "name": "Karim Hany",
+      "track": "Data",
+      "salary": 5200,
+      "royalty_percent": 10
+    },
+    {
+      "id": "mariam",
+      "name": "Mariam Ali",
+      "track": "Cyber",
+      "salary": 5400,
+      "royalty_percent": 15
+    }
+  ],
+  "digital_products": [
+    {
+      "id": "angular",
+      "name": "Angular in Practice",
+      "description": "Build a working Angular app with standalone components, signals and routing.",
+      "track": "Web",
+      "kind": "Course",
+      "price": 1250,
+      "active": true,
+      "instructor_id": "dina"
+    },
+    {
+      "id": "sql",
+      "name": "SQL Field Notes",
+      "description": "Work through practical queries, joins and window functions with sample data.",
+      "track": "Data",
+      "kind": "Course",
+      "price": 950,
+      "active": true,
+      "instructor_id": "karim"
+    },
+    {
+      "id": "defender",
+      "name": "Defender’s Lab Kit",
+      "description": "A starter pack for asset inventories, detection notes and incident timelines.",
+      "track": "Cyber",
+      "kind": "Template",
+      "price": 450,
+      "active": true,
+      "instructor_id": null
+    },
+    {
+      "id": "starter",
+      "name": "Interface Starter Kit",
+      "description": "Start your next project with layout, component and accessibility checklists.",
+      "track": "Web",
+      "kind": "Template",
+      "price": 380,
+      "active": true,
+      "instructor_id": null
+    },
+    {
+      "id": "data-voucher",
+      "name": "Data Assessment Voucher",
+      "description": "A sample voucher for the CodeMart data track practice assessment.",
+      "track": "Data",
+      "kind": "Voucher",
+      "price": 700,
+      "active": true,
+      "instructor_id": null
+    },
+    {
+      "id": "identity",
+      "name": "Identity & Access",
+      "description": "Learn how to design permissions, role boundaries and access reviews.",
+      "track": "Cyber",
+      "kind": "Course",
+      "price": 1100,
+      "active": true,
+      "instructor_id": "mariam"
+    }
+  ],
+  "enrollments": [
+    {
+      "student_id": "student-demo",
+      "track": "Web",
+      "invoices": [
+        {
+          "id": "CM-101",
+          "number": 1,
+          "label": "Full-stack Web · Installment 1 of 3",
+          "amount": 4000,
+          "paid": true
+        },
+        {
+          "id": "CM-102",
+          "number": 2,
+          "label": "Full-stack Web · Installment 2 of 3",
+          "amount": 4000,
+          "paid": false
+        },
+        {
+          "id": "CM-103",
+          "number": 3,
+          "label": "Full-stack Web · Installment 3 of 3",
+          "amount": 4000,
+          "paid": false
+        }
+      ]
+    },
+    {
+      "student_id": "data-demo",
+      "track": "Data",
+      "invoices": [
+        {
+          "id": "CM-104",
+          "number": 1,
+          "label": "Applied Data · Installment 1 of 3",
+          "amount": 3500,
+          "paid": true
+        },
+        {
+          "id": "CM-106",
+          "number": 2,
+          "label": "Applied Data · Installment 2 of 3",
+          "amount": 3500,
+          "paid": false
+        },
+        {
+          "id": "CM-107",
+          "number": 3,
+          "label": "Applied Data · Installment 3 of 3",
+          "amount": 3500,
+          "paid": false
+        }
+      ]
+    },
+    {
+      "student_id": "cyber-demo",
+      "track": "Cyber",
+      "invoices": [
+        {
+          "id": "CM-105",
+          "number": 1,
+          "label": "Cyber Defense · Installment 1 of 3",
+          "amount": 3800,
+          "paid": false
+        },
+        {
+          "id": "CM-108",
+          "number": 2,
+          "label": "Cyber Defense · Installment 2 of 3",
+          "amount": 3800,
+          "paid": false
+        },
+        {
+          "id": "CM-109",
+          "number": 3,
+          "label": "Cyber Defense · Installment 3 of 3",
+          "amount": 3800,
+          "paid": false
+        }
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "ORD-101",
+      "student_id": "student-demo",
+      "items": [
+        {
+          "product_id": "starter",
+          "product_title": "Interface Starter Kit",
+          "track": "Web",
+          "kind": "Template",
+          "sale_price": 380,
+          "instructor_id": null,
+          "instructor_name": null,
+          "royalty_percent": 0,
+          "royalty_amount": 0
+        }
+      ]
+    },
+    {
+      "id": "ORD-102",
+      "student_id": "data-demo",
+      "items": [
+        {
+          "product_id": "sql",
+          "product_title": "SQL Field Notes",
+          "track": "Data",
+          "kind": "Course",
+          "sale_price": 950,
+          "instructor_id": "karim",
+          "instructor_name": "Karim Hany",
+          "royalty_percent": 10,
+          "royalty_amount": 95
+        },
+        {
+          "product_id": "data-voucher",
+          "product_title": "Data Assessment Voucher",
+          "track": "Data",
+          "kind": "Voucher",
+          "sale_price": 700,
+          "instructor_id": null,
+          "instructor_name": null,
+          "royalty_percent": 0,
+          "royalty_amount": 0
+        }
+      ]
+    },
+    {
+      "id": "ORD-103",
+      "student_id": "cyber-demo",
+      "items": [
+        {
+          "product_id": "defender",
+          "product_title": "Defender’s Lab Kit",
+          "track": "Cyber",
+          "kind": "Template",
+          "sale_price": 450,
+          "instructor_id": null,
+          "instructor_name": null,
+          "royalty_percent": 0,
+          "royalty_amount": 0
+        },
+        {
+          "product_id": "identity",
+          "product_title": "Identity & Access",
+          "track": "Cyber",
+          "kind": "Course",
+          "sale_price": 1100,
+          "instructor_id": "mariam",
+          "instructor_name": "Mariam Ali",
+          "royalty_percent": 15,
+          "royalty_amount": 165
+        }
+      ]
+    }
+  ],
+  "budget_entries": [
+    {
+      "id": "B-101",
+      "track": "Web",
+      "type": "Expense",
+      "label": "Classroom lab credits",
+      "amount": 680
+    },
+    {
+      "id": "B-102",
+      "track": "Data",
+      "type": "Income",
+      "label": "Workshop partner contribution",
+      "amount": 1750
+    },
+    {
+      "id": "B-103",
+      "track": "Cyber",
+      "type": "Expense",
+      "label": "Training materials",
+      "amount": 420
+    }
+  ]
+}

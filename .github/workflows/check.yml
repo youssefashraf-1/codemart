@@ -24,3 +24,40 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome)"
           npm run test:ci
       - run: npm run build
+      - name: Verify Laravel, MySQL and Angular together
+        run: |
+          docker compose up --build -d
+          curl --retry 60 --retry-delay 3 --retry-all-errors -fsS http://127.0.0.1:8000/api/health | jq -e '.service == "codemart" and .status == "ok"'
+          docker compose exec -T api php artisan db:show --database=mysql
+          npm start -- --host 127.0.0.1 > /tmp/codemart-angular.log 2>&1 &
+          curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:4200/api/health | jq -e '.service == "codemart" and .status == "ok"'
+          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=15000 --dump-dom http://127.0.0.1:4200 > /tmp/codemart-page.html
+          grep -q '>API connected<' /tmp/codemart-page.html
+      - name: Verify CodeMart schema and repeatable demo seed on disposable MySQL
+        run: |
+          docker compose exec -T api php artisan migrate:fresh --seed --force
+          docker compose exec -T api php artisan migrate:rollback --force
+          docker compose exec -T api php artisan migrate --seed --force
+          docker compose exec -T api php artisan db:seed --force
+          docker compose exec -T api php tests/verify_demo.php
+      - name: Exercise Laravel sessions, CSRF, profile CRUD and permissions
+        run: python3 backend/tests/auth_http.py
+      - name: Verify Angular login, refresh, route guards and logout in Chrome
+        run: python3 backend/tests/auth_browser.py
+      - name: Unit-test three-part tuition rounding, due dates and status
+        run: docker compose exec -T api php tests/tuition_unit.php
+      - name: Enroll, pay one installment and reconcile with Accounting, including duplicate requests
+        run: python3 backend/tests/tuition_http.py
+      - name: Unit-test checkout royalty rounding
+        run: docker compose exec -T api php tests/store_unit.php
+      - name: Shop with a server-session bag, check out once and keep receipts after catalog edits
+        run: python3 backend/tests/store_http.py
+      - name: Check monthly finance totals against a hand-calculated month
+        run: docker compose exec -T api php tests/finance_report.php
+      - name: Reconcile a sale and a tuition payment across Student and Accounting sessions
+        run: python3 backend/tests/finance_http.py
+      - name: Show startup logs on failure
+        if: failure()
+        run: |
+          docker compose logs --tail 80 api
+          test ! -f /tmp/codemart-angular.log || tail -80 /tmp/codemart-angular.log

@@ -9,14 +9,45 @@
       <p>Track student fees, digital sales and payroll.</p>
     </div>
     <div class="office-actions">
-      <label
-        >Report month <input type="month" [ngModel]="month()" (ngModelChange)="setMonth($event)"
-      /></label>
+      <div class="month-stepper">
+        <button
+          type="button"
+          class="button outline-light small"
+          (click)="stepMonth(-1)"
+          aria-label="Previous month"
+        >
+          <span aria-hidden="true">←</span>
+        </button>
+        <label
+          >Report month <input type="month" [ngModel]="month()" (ngModelChange)="setMonth($event)"
+        /></label>
+        <button
+          type="button"
+          class="button outline-light small"
+          (click)="stepMonth(1)"
+          aria-label="Next month"
+        >
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
       <button class="button electric" (click)="exportReport()">
         Export JSON <span aria-hidden="true">↓</span>
       </button>
     </div>
   </header>
+  <form class="order-lookup" role="search" (ngSubmit)="openOrder()">
+    <label
+      >Open an order
+      <input
+        name="order"
+        placeholder="ORD-7K2Q9X"
+        autocomplete="off"
+        spellcheck="false"
+        [(ngModel)]="orderNumber"
+        required
+    /></label>
+    <button class="button ink small" [disabled]="!orderNumber.trim()">Open</button>
+  </form>
   <nav class="tabs" aria-label="Finance sections">
     @for (item of menu(); track item) {
       <button
@@ -28,166 +59,452 @@
       </button>
     }
   </nav>
+  @if (reportError()) {
+    <div class="form-error report-error" role="alert">
+      {{ reportError() }}
+      <button type="button" class="button light small" (click)="refreshReport()">Retry</button>
+    </div>
+  }
+  <p class="visually-hidden" role="status">
+    {{
+      report()
+        ? monthLabel(month()) + ' figures loaded from the server.'
+        : 'Loading ' + monthLabel(month()) + ' figures…'
+    }}
+  </p>
   @switch (section()) {
     @case ('Overview') {
-      <div class="stat-grid">
-        <div class="stat">
-          <span>Income</span><strong>{{ money(totalIncome()) }}</strong>
-        </div>
-        <div class="stat">
-          <span>Expenses</span><strong>{{ money(totalExpense()) }}</strong>
-        </div>
-        <div class="stat accented">
-          <span>Net balance</span><strong>{{ money(balance()) }}</strong>
-        </div>
-      </div>
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Revenue &amp; expenses by track</h2>
-            <p>{{ monthLabel(month()) }} · EGP</p>
+      <div
+        class="month-slide"
+        [attr.data-direction]="monthDirection()"
+        [attr.aria-busy]="!report()"
+      >
+        <div class="stat-grid">
+          <div class="stat">
+            <span>Income</span><strong class="price">{{ money(totalIncome()) }}</strong>
+          </div>
+          <div class="stat">
+            <span>Expenses</span><strong class="price">{{ money(totalExpense()) }}</strong>
+          </div>
+          <div class="stat accented">
+            <span>Net balance</span><strong class="price">{{ money(balance()) }}</strong>
           </div>
         </div>
-        <app-finance-chart [departments]="report().departments" />
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Track totals">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Track</th>
-                <th scope="col">Fees</th>
-                <th scope="col">Store sales</th>
-                <th scope="col">Other income</th>
-                <th scope="col">Expenses</th>
-                <th scope="col">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of report().departments; track row.track) {
-                <tr>
-                  <th scope="row">{{ row.track }}</th>
-                  <td>{{ money(row.fees) }}</td>
-                  <td>{{ money(row.sales) }}</td>
-                  <td>{{ money(row.otherIncome) }}</td>
-                  <td>{{ money(row.expenses) }}</td>
-                  <td>
-                    <strong>{{ money(row.balance) }}</strong>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Department budget</h2>
-            <p>
-              Record other income and operating expenses. Fees, sales and payroll are calculated
-              automatically.
-            </p>
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Revenue &amp; expenses by track</h2>
+              <p>{{ monthLabel(month()) }} · EGP</p>
+            </div>
           </div>
-          <button class="button ink small" (click)="newBudget()">
-            Add entry <span aria-hidden="true">+</span>
-          </button>
-        </div>
-        @if (budget(); as entry) {
-          <form
-            class="inline-form"
-            #budgetForm="ngForm"
-            (ngSubmit)="budgetForm.valid && saveBudget()"
-          >
-            <h3>{{ entry.id ? 'Edit budget entry' : 'New budget entry' }}</h3>
-            <div class="form-grid">
-              <label
-                >Description <input name="label" [(ngModel)]="entry.label" required maxlength="100"
-              /></label>
-              <label
-                >Track
-                <select name="track" [(ngModel)]="entry.track">
-                  @for (track of tracks; track track) {
-                    <option>{{ track }}</option>
-                  }
-                </select></label
-              >
-              <label
-                >Type
-                <select name="type" [(ngModel)]="entry.type">
-                  <option>Expense</option>
-                  <option>Income</option>
-                </select></label
-              >
-              <label
-                >Date <input type="date" name="date" [(ngModel)]="entry.date" required
-              /></label>
-              <label
-                >Amount (EGP)
-                <input
-                  type="number"
-                  name="amount"
-                  [(ngModel)]="entry.amount"
-                  required
-                  min="1"
-                  max="1000000"
-                  step="1"
-              /></label>
-            </div>
-            <div class="form-actions">
-              <button class="button ink small" [disabled]="budgetForm.invalid">
-                Save budget entry</button
-              ><button type="button" class="button light small" (click)="budget.set(null)">
-                Cancel
-              </button>
-            </div>
-          </form>
-        }
-        @if (report().budgetEntries.length) {
-          <div class="table-scroll" tabindex="0" role="region" aria-label="Budget entries">
+          <app-finance-chart [departments]="departments()" />
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Track totals">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Entry</th>
                   <th scope="col">Track</th>
-                  <th scope="col">Date</th>
-                  <th scope="col">Amount</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col">Fees</th>
+                  <th scope="col">Store sales</th>
+                  <th scope="col">Other income</th>
+                  <th scope="col">Expenses</th>
+                  <th scope="col">Balance</th>
+                  <th scope="col"><span class="visually-hidden">Sources</span></th>
                 </tr>
               </thead>
               <tbody>
-                @for (entry of report().budgetEntries; track entry.id) {
+                @for (row of departments(); track row.track) {
                   <tr>
-                    <td>
-                      <strong>{{ entry.label }}</strong
-                      ><span class="cell-note">{{ entry.type }}</span>
+                    <th scope="row">{{ row.track }}</th>
+                    <td class="price">{{ money(row.fees) }}</td>
+                    <td class="price">{{ money(row.sales) }}</td>
+                    <td class="price">{{ money(row.otherIncome) }}</td>
+                    <td class="price">{{ money(row.expenses) }}</td>
+                    <td class="price">
+                      <strong>{{ money(row.balance) }}</strong>
                     </td>
-                    <td>{{ entry.track }}</td>
-                    <td>{{ entry.date | date: 'mediumDate' }}</td>
-                    <td>{{ money(entry.amount) }}</td>
                     <td>
-                      <div class="table-actions">
-                        <button
-                          class="button light small"
-                          (click)="editBudget(entry)"
-                          [attr.aria-label]="'Edit ' + entry.label"
-                        >
-                          Edit</button
-                        ><button
-                          class="button light small"
-                          (click)="deleteBudget(entry)"
-                          [attr.aria-label]="'Remove ' + entry.label"
-                        >
-                          Remove
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        class="button light small"
+                        (click)="showSources(row.track)"
+                        [attr.aria-label]="
+                          'Show the ' + row.track + ' ledger entries behind these totals'
+                        "
+                      >
+                        Sources <span aria-hidden="true">→</span>
+                      </button>
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
-        } @else {
-          <p class="muted">No budget entries for this month.</p>
-        }
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Department budget</h2>
+              <p>
+                Record other income and operating expenses. Fees, sales and payroll are calculated
+                automatically.
+              </p>
+            </div>
+            <button class="button ink small" (click)="newBudget()">
+              Add entry <span aria-hidden="true">+</span>
+            </button>
+          </div>
+          @if (budget(); as entry) {
+            <form
+              class="inline-form"
+              #budgetForm="ngForm"
+              (ngSubmit)="budgetForm.valid && saveBudget()"
+            >
+              <h3>{{ entry.id ? 'Edit budget entry' : 'New budget entry' }}</h3>
+              <div class="form-grid">
+                <label
+                  >Description
+                  <input name="label" [(ngModel)]="entry.label" required maxlength="100"
+                /></label>
+                <label
+                  >Track
+                  <select name="track" [(ngModel)]="entry.track">
+                    @for (track of tracks; track track) {
+                      <option>{{ track }}</option>
+                    }
+                  </select></label
+                >
+                <label
+                  >Type
+                  <select name="type" [(ngModel)]="entry.type">
+                    <option>Expense</option>
+                    <option>Income</option>
+                  </select></label
+                >
+                <label
+                  >Date <input type="date" name="date" [(ngModel)]="entry.date" required
+                /></label>
+                <label
+                  >Amount (EGP)
+                  <input
+                    type="number"
+                    name="amount"
+                    [(ngModel)]="entry.amount"
+                    required
+                    min="1"
+                    max="1000000"
+                    step="1"
+                /></label>
+              </div>
+              <div class="form-actions">
+                <button class="button ink small" [disabled]="budgetForm.invalid">
+                  Save budget entry</button
+                ><button type="button" class="button light small" (click)="budget.set(null)">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          }
+          @if (report()?.budgetEntries?.length) {
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Budget entries">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Entry</th>
+                    <th scope="col">Track</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of report()?.budgetEntries ?? []; track entry.id) {
+                    <tr>
+                      <td>
+                        <strong>{{ entry.label }}</strong><span class="cell-note">{{
+                          entry.type
+                        }}</span>
+                      </td>
+                      <td>{{ entry.track }}</td>
+                      <td>{{ entry.date | date: 'mediumDate' }}</td>
+                      <td>{{ money(entry.amount) }}</td>
+                      <td>
+                        <div class="table-actions">
+                          <button
+                            class="button light small"
+                            (click)="editBudget(entry)"
+                            [attr.aria-label]="'Edit ' + entry.label"
+                          >
+                            Edit</button
+                          ><button
+                            class="button light small"
+                            (click)="deleteBudget(entry)"
+                            [attr.aria-label]="'Remove ' + entry.label"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="muted">No budget entries for this month.</p>
+          }
+        </section>
+      </div>
+    }
+    @case ('Ledger') {
+      <section class="panel ledger-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Monthly ledger</h2>
+            <p>
+              {{ monthLabel(month()) }} · every sale, tuition payment, budget entry and pay line
+              behind the totals. Select a slip to open its source.
+            </p>
+          </div>
+        </div>
+        <div class="ledger-filters">
+          <label
+            >Track
+            <select
+              [ngModel]="ledgerTrack()"
+              (ngModelChange)="ledgerTrack.set($event); closeSource()"
+            >
+              <option value="All">All tracks</option>
+              @for (track of tracks; track track) {
+                <option>{{ track }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Source
+            <select
+              [ngModel]="ledgerSource()"
+              (ngModelChange)="ledgerSource.set($event); closeSource()"
+            >
+              <option value="all">All sources</option>
+              <option value="sale">Digital sales</option>
+              <option value="payment">Tuition payments</option>
+              <option value="income">Other income</option>
+              <option value="expense">Operating expenses</option>
+              <option value="payroll">Instructor pay</option>
+            </select></label
+          >
+        </div>
+        <div class="ledger-layout" [class.has-source]="!!opened()">
+          <div
+            class="month-slide"
+            [attr.data-direction]="monthDirection()"
+            [attr.aria-busy]="!report()"
+          >
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Ledger entries">
+              <table class="ledger-table">
+                <colgroup>
+                  <col class="col-date" />
+                  <col class="col-source" />
+                  <col class="col-track" />
+                  <col class="col-entry" />
+                  <col class="col-amount" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Track</th>
+                    <th scope="col">Entry</th>
+                    <th scope="col" class="price">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of ledger(); track entry.id) {
+                    <tr
+                      class="ledger-row"
+                      [attr.data-source]="entry.source"
+                      [class.selected]="opened() === entry.id"
+                      (click)="openSource(entry)"
+                    >
+                      <td>{{ entry.date | date: 'd MMM' }}</td>
+                      <td>
+                        <span class="source-tag">{{ sourceNames[entry.source] }}</span>
+                      </td>
+                      <td>{{ entry.track }}</td>
+                      <td>
+                        <button
+                          type="button"
+                          class="row-select"
+                          [attr.aria-expanded]="opened() === entry.id"
+                          aria-controls="ledger-source"
+                          (click)="$event.stopPropagation(); openSource(entry)"
+                        >
+                          <strong>{{ entry.label }}</strong>
+                        </button>
+                        <span class="cell-note">{{ entry.detail }}</span>
+                      </td>
+                      <td class="price">
+                        {{ entry.source === 'expense' || entry.source === 'payroll' ? '−' : ''
+                        }}{{ money(entry.amount) }}
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5" class="muted">
+                        {{
+                          report()
+                            ? 'No ledger entries match these filters.'
+                            : 'Loading the ledger…'
+                        }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row" colspan="4">Net of the entries shown</th>
+                    <td class="price">
+                      <strong>{{ money(ledgerTotal()) }}</strong>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          <div id="ledger-source" class="ledger-source" aria-live="polite">
+            @if (sourceError()) {
+              <div class="form-error" role="alert">{{ sourceError() }}</div>
+            } @else if (source(); as found) {
+              @switch (found.kind) {
+                @case ('sale') {
+                  @if (found.kind === 'sale') {
+                    <div class="source-card">
+                      <p class="eyebrow">Source order</p>
+                      <h3 class="order-number">{{ found.order.id }}</h3>
+                      <p class="muted">
+                        {{ found.order.date | date: 'mediumDate' }} ·
+                        {{ found.order.studentName }} · total {{ money(found.order.total) }}
+                      </p>
+                      @if (found.line) {
+                        <app-royalty-slip [order]="found.order" [line]="found.line" />
+                      }
+                      <button
+                        type="button"
+                        class="button light small"
+                        (click)="orderNumber = found.order.id; openOrder()"
+                      >
+                        Open the full order <span aria-hidden="true">↗</span>
+                      </button>
+                    </div>
+                  }
+                }
+                @case ('payment') {
+                  @if (found.kind === 'payment') {
+                    <div class="source-card ledger-slip">
+                      <p class="eyebrow">Tuition payment #{{ found.payment.paymentId }}</p>
+                      <h3>{{ found.payment.label }}</h3>
+                      <dl class="slip-rows">
+                        <div>
+                          <dt>Student</dt>
+                          <dd>{{ found.payment.studentName }}</dd>
+                        </div>
+                        <div>
+                          <dt>Invoice</dt>
+                          <dd class="order-number">{{ found.payment.invoiceId }}</dd>
+                        </div>
+                        <div>
+                          <dt>Due</dt>
+                          <dd>{{ found.payment.dueOn | date: 'mediumDate' }}</dd>
+                        </div>
+                        <div>
+                          <dt>Paid on</dt>
+                          <dd>{{ found.payment.paidOn | date: 'mediumDate' }}</dd>
+                        </div>
+                        <div class="slip-total">
+                          <dt>Amount received</dt>
+                          <dd class="price">{{ money(found.payment.amount) }}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  }
+                }
+                @case ('budget') {
+                  @if (found.kind === 'budget') {
+                    <div class="source-card ledger-slip">
+                      <p class="eyebrow">Budget entry · {{ found.budget.type }}</p>
+                      <h3>{{ found.budget.label }}</h3>
+                      <dl class="slip-rows">
+                        <div>
+                          <dt>Track</dt>
+                          <dd>{{ found.budget.track }}</dd>
+                        </div>
+                        <div>
+                          <dt>Date</dt>
+                          <dd>{{ found.budget.date | date: 'mediumDate' }}</dd>
+                        </div>
+                        <div class="slip-total">
+                          <dt>Amount</dt>
+                          <dd class="price">{{ money(found.budget.amount) }}</dd>
+                        </div>
+                      </dl>
+                      <button
+                        type="button"
+                        class="button light small"
+                        (click)="editBudget(found.budget); select('Overview')"
+                      >
+                        Edit in the budget
+                      </button>
+                    </div>
+                  }
+                }
+                @case ('payroll') {
+                  @if (found.kind === 'payroll') {
+                    <div class="source-card ledger-slip">
+                      <p class="eyebrow">Instructor pay · {{ monthLabel(month()) }}</p>
+                      <h3>{{ found.pay.name }}</h3>
+                      <dl class="slip-rows">
+                        <div>
+                          <dt>Salary</dt>
+                          <dd class="price">{{ money(found.pay.salary) }}</dd>
+                        </div>
+                        <div>
+                          <dt>Allowances</dt>
+                          <dd class="price">+ {{ money(found.pay.allowances) }}</dd>
+                        </div>
+                        <div>
+                          <dt>Royalties ({{ found.pay.royalty }}%)</dt>
+                          <dd class="price">+ {{ money(found.pay.royalties) }}</dd>
+                        </div>
+                        <div>
+                          <dt>Deductions</dt>
+                          <dd class="price">− {{ money(found.pay.deductions) }}</dd>
+                        </div>
+                        <div class="slip-total">
+                          <dt>Net pay</dt>
+                          <dd class="price">{{ money(found.pay.net) }}</dd>
+                        </div>
+                      </dl>
+                      <button
+                        type="button"
+                        class="button light small"
+                        (click)="
+                          ledgerTrack.set(found.pay.track); ledgerSource.set('sale'); closeSource()
+                        "
+                      >
+                        Show the sales behind the royalties
+                      </button>
+                    </div>
+                  }
+                }
+              }
+              <button type="button" class="button light small source-close" (click)="closeSource()">
+                Close
+              </button>
+            } @else if (opened()) {
+              <p class="muted" role="status">Opening the source record…</p>
+            }
+          </div>
+        </div>
       </section>
     }
     @case ('Student fees') {
@@ -280,12 +597,15 @@
                 @for (invoice of fees(); track invoice.id) {
                   <tr>
                     <td>
-                      <strong>{{ studentName(invoice.studentId) }}</strong
-                      ><span class="cell-note">{{ invoice.track }}</span>
+                      <strong>{{ studentName(invoice.studentId) }}</strong><span
+                        class="cell-note"
+                        >{{ invoice.track }}</span
+                      >
                     </td>
                     <td>
-                      <strong>{{ invoice.label }}</strong
-                      ><span class="cell-note">{{ invoice.id }}</span>
+                      <strong>{{ invoice.label }}</strong><span class="cell-note">{{
+                        invoice.id
+                      }}</span>
                     </td>
                     <td>{{ invoice.issuedOn | date: 'mediumDate' }}</td>
                     <td>{{ invoice.dueOn | date: 'mediumDate' }}</td>
@@ -298,6 +618,8 @@
                         <button
                           class="button light small"
                           (click)="markPaid(invoice.id)"
+                          [disabled]="store.paying().has(invoice.id)"
+                          [attr.aria-busy]="store.paying().has(invoice.id)"
                           [attr.aria-label]="'Mark ' + invoice.id + ' paid'"
                         >
                           Mark paid
@@ -386,19 +708,18 @@
               </tr>
             </thead>
             <tbody>
-              @for (row of report().payroll; track row.id) {
+              @for (row of report()?.payroll ?? []; track row.id) {
                 <tr>
                   <td>
-                    <strong>{{ row.name }}</strong
-                    ><span class="cell-note"
+                    <strong>{{ row.name }}</strong><span class="cell-note"
                       >{{ row.track }} · {{ row.royalty }}% course royalty</span
                     >
                   </td>
-                  <td>{{ money(row.salary) }}</td>
-                  <td>{{ money(row.allowances) }}</td>
-                  <td>{{ money(row.deductions) }}</td>
-                  <td>{{ money(row.royalties) }}</td>
-                  <td>
+                  <td class="price">{{ money(row.salary) }}</td>
+                  <td class="price">{{ money(row.allowances) }}</td>
+                  <td class="price">{{ money(row.deductions) }}</td>
+                  <td class="price">{{ money(row.royalties) }}</td>
+                  <td class="price">
                     <strong>{{ money(row.net) }}</strong>
                   </td>
                   <td>
@@ -523,8 +844,7 @@
                 @for (item of store.catalogue(); track item.id) {
                   <tr>
                     <td>
-                      <strong>{{ item.name }}</strong
-                      ><span class="cell-note">{{ item.kind }}</span>
+                      <strong>{{ item.name }}</strong><span class="cell-note">{{ item.kind }}</span>
                     </td>
                     <td>{{ item.track }}</td>
                     <td>{{ money(item.price) }}</td>

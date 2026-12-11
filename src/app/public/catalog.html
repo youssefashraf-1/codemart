@@ -4,70 +4,88 @@
     <h1>Digital store.</h1>
     <p>Find short courses, project templates and practice assessment vouchers.</p>
   </header>
-  <div class="filters">
-    <label
-      >Search
-      <input
-        type="search"
-        placeholder="Search the catalog"
-        [ngModel]="search()"
-        (ngModelChange)="search.set($event)"
-    /></label>
-    <label
-      >Track
-      <select [ngModel]="trackFilter()" (ngModelChange)="trackFilter.set($event)">
-        <option value="All">All tracks</option>
-        @for (track of tracks; track track) {
-          <option>{{ track }}</option>
-        }
-      </select></label
-    >
-    <label
-      >Category
-      <select [ngModel]="kindFilter()" (ngModelChange)="kindFilter.set($event)">
-        <option value="All">All categories</option>
-        @for (kind of kinds; track kind) {
-          <option>{{ kind }}</option>
-        }
-      </select></label
-    >
+  <div class="store-filters" [attr.data-track]="trackFilter() === 'All' ? null : trackFilter()">
+    <div class="track-switch" role="group" aria-label="Collection">
+      @for (option of filters; track option) {
+        <button
+          type="button"
+          [attr.data-track]="option === 'All' ? null : option"
+          [class.selected]="trackFilter() === option"
+          [attr.aria-pressed]="trackFilter() === option"
+          (click)="selectTrack(option)"
+        >
+          {{ option === 'All' ? 'All tracks' : option }}
+        </button>
+      }
+    </div>
+    <div class="filters">
+      <label
+        >Search
+        <input
+          type="search"
+          placeholder="Search the catalog"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+      /></label>
+      <label
+        >Category
+        <select [ngModel]="kindFilter()" (ngModelChange)="kindFilter.set($event)">
+          <option value="All">All categories</option>
+          @for (kind of kinds; track kind) {
+            <option>{{ kind }}</option>
+          }
+        </select></label
+      >
+    </div>
   </div>
-  <div class="product-grid">
-    @for (product of filtered(); track product.id) {
-      <article class="product">
-        <div class="product-art" [attr.data-track]="product.track">
-          <span class="eyebrow">{{ product.track }}</span>
-          <span class="product-glyph" aria-hidden="true">{{
-            product.kind === 'Course' ? '&lt;/&gt;' : product.kind === 'Template' ? '▥' : '◇'
-          }}</span>
+  @let current = trackFilter();
+  <section
+    class="collection-slide"
+    [attr.data-direction]="direction()"
+    [attr.aria-label]="
+      (current === 'All' ? 'All tracks' : current + ' collection') +
+      ', ' +
+      filtered().length +
+      ' products'
+    "
+  >
+    @if (filtered().length) {
+      <div class="jacket-row" #row tabindex="-1">
+        @for (product of filtered(); track product.id) {
+          <app-jacket [product]="product" />
+        }
+      </div>
+      @if (filtered().length > 1) {
+        <div class="row-controls">
+          <button type="button" class="button light small" (click)="step(-1)">
+            <span aria-hidden="true">←</span> Previous
+          </button>
+          <button type="button" class="button light small" (click)="step(1)">
+            Next <span aria-hidden="true">→</span>
+          </button>
         </div>
-        <div class="product-body">
-          <p class="eyebrow">{{ product.kind }}</p>
-          <h2>{{ product.name }}</h2>
-          <p>{{ product.description }}</p>
-          <div class="product-actions">
-            <strong>{{ money(product.price) }}</strong>
-            @if (!store.user() || store.canAccess('student')) {
-              <button
-                type="button"
-                class="button small"
-                [class.ink]="!inBag(product.id)"
-                [class.light]="inBag(product.id)"
-                [attr.aria-label]="
-                  (inBag(product.id) ? 'Remove ' : 'Add ') +
-                  product.name +
-                  (inBag(product.id) ? ' from bag' : ' to bag')
-                "
-                (click)="toggle(product)"
-              >
-                {{ inBag(product.id) ? 'Remove' : 'Add to bag' }}
-              </button>
+      }
+    } @else {
+      <div class="empty track-empty" [attr.data-track]="current === 'All' ? null : current">
+        @if (current !== 'All') {
+          <app-track-art [track]="current" />
+        }
+        <div>
+          <h2>
+            @if (current === 'All') {
+              No items match these filters.
+            } @else {
+              Nothing on the {{ current }} shelf matches.
             }
-          </div>
+          </h2>
+          <p class="muted">
+            Try another category or search, or go back to every collection in the store.
+          </p>
+          <button type="button" class="button ink" (click)="showEverything()">
+            Back to the full store <span aria-hidden="true">↺</span>
+          </button>
         </div>
-      </article>
-    } @empty {
-      <p class="empty">No items match these filters.</p>
+      </div>
     }
-  </div>
+  </section>
 </div>

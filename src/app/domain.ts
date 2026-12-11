@@ -32,7 +32,35 @@ export interface Product {
   kind: Kind;
   price: number;
   instructorId: string;
+  /** Sent by Laravel with catalog reads; empty for templates and vouchers. */
+  instructorName?: string;
   active: boolean;
+}
+
+/** The server-session bag. Items hidden from the catalog since they were added stay listed as unavailable. */
+export interface Bag {
+  items: (Product & { available: boolean })[];
+  total: number;
+  count: number;
+}
+
+/** An order as saved at checkout; staff copies add instructor and royalty to each line. */
+export interface Receipt {
+  id: string;
+  date: string;
+  studentId: string;
+  total: number;
+  studentName?: string;
+  lines: {
+    productId: string;
+    name: string;
+    track: Track;
+    kind: Kind;
+    price: number;
+    instructorName?: string;
+    royaltyPercent?: number;
+    royalty?: number;
+  }[];
 }
 
 export interface Instructor {
@@ -60,7 +88,41 @@ export interface Invoice {
   issuedOn: string;
   dueOn: string;
   paidOn: string | null;
+  /** 1–3 for tuition installments; null for standalone invoices issued by Accounting. */
+  installment?: number | null;
+  status?: InvoiceStatus;
 }
+
+export type InvoiceStatus = 'Paid' | 'Due' | 'Overdue';
+
+export interface Cohort {
+  track: Track;
+  name: string;
+  length: string;
+  price: number;
+  mark: string;
+  title: string;
+  detail: string;
+  /** The three installment amounts; they add up to price exactly. */
+  installments: number[];
+}
+
+export interface CohortDetail extends Cohort {
+  schedule: { number: number; amount: number; dueOn: string }[];
+  enrolledOn: string | null;
+  invoices: Invoice[];
+}
+
+/** The earliest unpaid invoice, which is the one a student should pay next. */
+export const nextDue = (invoices: Invoice[]) =>
+  invoices
+    .filter((invoice) => !invoice.paidOn)
+    .sort(
+      (a, b) => a.dueOn.localeCompare(b.dueOn) || (a.installment ?? 9) - (b.installment ?? 9),
+    )[0];
+
+export const invoiceStatus = (invoice: Invoice, on = today()): InvoiceStatus =>
+  invoice.status ?? (invoice.paidOn ? 'Paid' : invoice.dueOn < on ? 'Overdue' : 'Due');
 
 export interface Enrollment {
   studentId: string;
@@ -104,6 +166,49 @@ export interface Records {
   orders: Order[];
   budget: BudgetEntry[];
 }
+
+/** One source record behind a monthly Finance figure, as Laravel returns it. */
+export type LedgerSource = 'sale' | 'payment' | 'income' | 'expense' | 'payroll';
+export interface LedgerEntry {
+  id: string;
+  source: LedgerSource;
+  /** Order number, invoice ID, budget entry ID or instructor ID. */
+  ref: string;
+  date: string;
+  track: Track;
+  label: string;
+  detail: string;
+  amount: number;
+  royalty?: number;
+  /** For sales: the order line's product. */
+  productId?: string;
+}
+
+/** The monthly report calculated by Laravel from MySQL; the same figures go into the JSON export. */
+export type FinanceReport = ReturnType<typeof monthlyReport> & {
+  totals: { income: number; expenses: number; balance: number };
+  ledger: LedgerEntry[];
+};
+
+/** A tuition payment as Accounting sees it when tracing a report entry. */
+export interface PaymentRecord {
+  paymentId: number;
+  invoiceId: string;
+  studentId: string;
+  studentName: string;
+  track: Track;
+  label: string;
+  installment: number | null;
+  amount: number;
+  invoiced: number;
+  issuedOn: string;
+  dueOn: string;
+  paidOn: string;
+}
+
+/** Installment number from the API, or from the "Installment N of 3" label of older records. */
+export const installmentNumber = (invoice: Invoice) =>
+  invoice.installment ?? (Number(/Installment (\d) of/.exec(invoice.label)?.[1]) || null);
 
 export const cohorts = [
   {

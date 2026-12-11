@@ -6,16 +6,21 @@ import { Home } from './public/home';
 
 const access =
   (...roles: Role[]): CanActivateFn =>
-  (_route, state) => {
+  async (_route, state) => {
     const store = inject(Store);
     const router = inject(Router);
+    await store.verifySession();
     if (!store.user())
       return router.createUrlTree(['/login'], { queryParams: { next: state.url } });
     return store.canAccess(...roles) ? true : router.createUrlTree(['/profile']);
   };
 
-const signedOut: CanActivateFn = () =>
-  inject(Store).user() ? inject(Router).createUrlTree(['/profile']) : true;
+const signedOut: CanActivateFn = async () => {
+  const store = inject(Store);
+  const router = inject(Router);
+  await store.verifySession();
+  return store.user() ? router.createUrlTree(['/profile']) : true;
+};
 
 export const routes: Routes = [
   { path: '', component: Home, title: 'CodeMart · Coding bootcamp & digital store' },
@@ -28,6 +33,17 @@ export const routes: Routes = [
     path: 'store',
     loadComponent: () => import('./public/catalog').then((page) => page.Catalog),
     title: 'Digital store · CodeMart',
+  },
+  {
+    path: 'store/:id',
+    loadComponent: () => import('./public/product').then((page) => page.Product),
+    title: 'Product · CodeMart',
+  },
+  {
+    path: 'orders/:id',
+    canActivate: [access('student', 'accountant', 'admin')],
+    loadComponent: () => import('./orders/receipt').then((page) => page.Receipt),
+    title: 'Order receipt · CodeMart',
   },
   {
     path: 'bag',

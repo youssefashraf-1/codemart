@@ -5,33 +5,83 @@
   </header>
   @if (store.cart().length) {
     <div class="checkout-grid">
-      <section class="panel" aria-label="Bag items">
-        @for (item of store.cart(); track item.id) {
-          <div class="bag-row">
-            <div>
-              <p class="eyebrow">{{ item.track }} · {{ item.kind }}</p>
-              <h2>{{ item.name }}</h2>
-            </div>
-            <strong>{{ money(item.price) }}</strong
-            ><button
-              class="button light small"
-              (click)="remove(item.id)"
-              [attr.aria-label]="'Remove ' + item.name"
+      <section class="order-pad" aria-labelledby="pad-heading">
+        <header class="pad-head">
+          <h2 id="pad-heading">Order pad</h2>
+          <span class="eyebrow"
+            >{{ store.cart().length }} {{ store.cart().length === 1 ? 'item' : 'items' }}</span
+          >
+        </header>
+        <ol class="pad-lines">
+          @for (item of store.cart(); track item.id; let i = $index) {
+            <li
+              class="bag-row pad-line"
+              [class.unavailable]="!item.available"
+              [attr.data-track]="item.track"
             >
-              Remove
-            </button>
-          </div>
-        }
+              <span class="pad-number" aria-hidden="true">{{ i + 1 }}.</span>
+              <div>
+                <p class="eyebrow">{{ item.track }} · {{ item.kind }}</p>
+                <h2>
+                  <a [routerLink]="['/store', item.id]">{{ item.name }}</a>
+                </h2>
+                @if (!item.available) {
+                  <p class="pill bad">No longer available</p>
+                }
+              </div>
+              <strong class="price">{{ money(item.price) }}</strong><button
+                class="button light small"
+                (click)="remove(item.id, item.name)"
+                [disabled]="placing()"
+                [attr.aria-label]="'Remove ' + item.name"
+              >
+                Remove
+              </button>
+            </li>
+          }
+        </ol>
+        <div class="pad-total">
+          <span>Total</span><strong class="price">{{ money(store.bagTotal()) }}</strong>
+        </div>
       </section>
       <aside class="panel summary">
         <h2>Order summary</h2>
         <div class="summary-total">
-          <span>Total</span><strong>{{ money(subtotal()) }}</strong>
+          <span>Total</span><strong class="price">{{ money(store.bagTotal()) }}</strong>
         </div>
-        <p class="muted">Demo checkout. No payment is collected.</p>
+        <p class="muted">
+          Demo checkout. No payment is collected. Your bag is kept on the CodeMart server for this
+          browser session.
+        </p>
+        @if (placing()) {
+          <div class="printer is-working" role="status">
+            <span class="printer-slot" aria-hidden="true"><span class="printer-paper"></span></span>
+            <span>Laravel is checking your bag and printing the receipt…</span>
+          </div>
+        }
+        @if (failure()) {
+          <div class="paper-jam" role="alert">
+            <p class="eyebrow">Paper jam</p>
+            <p class="form-error">{{ failure() }} Your bag is unchanged.</p>
+            <p class="muted">
+              Nothing was charged. Retry to send the same order again; it can only be placed once.
+            </p>
+          </div>
+        }
         @if (store.canAccess('student')) {
-          <button class="button ink" (click)="checkout()">
-            Place demo order <span aria-hidden="true">↗</span>
+          <button
+            class="button ink"
+            (click)="checkout()"
+            [disabled]="placing() || !store.bagReady()"
+            [attr.aria-busy]="placing()"
+          >
+            @if (placing()) {
+              Placing order…
+            } @else if (failure()) {
+              Try again <span aria-hidden="true">↻</span>
+            } @else {
+              Place demo order <span aria-hidden="true">↗</span>
+            }
           </button>
         } @else {
           <a class="button ink" routerLink="/login" [queryParams]="{ next: '/bag' }"

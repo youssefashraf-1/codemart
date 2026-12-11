@@ -1,14 +1,30 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { cohorts, money, Order, OrderLine, sumOrder, total } from '../domain';
+import {
+  cohorts,
+  installmentNumber,
+  Invoice,
+  invoiceStatus,
+  money,
+  nextDue,
+  OrderLine,
+  total,
+} from '../domain';
 import { downloadFile } from '../download';
 import { Feedback } from '../feedback';
+import { TrackArt } from '../print/track-art';
 import { Store } from '../store';
 
+/** One book on the shelf: a purchased product and the order that unlocked it. */
+interface Book extends OrderLine {
+  orderId: string;
+  date: string;
+}
+
 @Component({
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, TrackArt],
   templateUrl: './learning.html',
 })
 export class Learning {
@@ -16,9 +32,15 @@ export class Learning {
   private readonly feedback = inject(Feedback);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
   protected readonly ordersSelected = computed(() => this.params()?.get('view') === 'orders');
+  /** Books from this order were just bought: they settle into place on arrival. */
+  protected readonly arriving = computed(() => this.params()?.get('new') ?? '');
   protected readonly cohorts = cohorts;
   protected readonly money = money;
-  protected readonly sumOrder = sumOrder;
+  protected readonly status = invoiceStatus;
+  protected readonly number = installmentNumber;
+  protected readonly next = computed(() => nextDue(this.store.invoices()));
+  /** Invoices paid during this visit get the stamping animation once Laravel confirms them. */
+  protected readonly justPaid = signal<ReadonlySet<string>>(new Set());
   protected readonly paid = computed(() =>
     total(
       this.store
@@ -36,25 +58,54 @@ export class Learning {
     ),
   );
 
-  pay(id: string) {
-    this.feedback.attempt(() => {
-      this.store.payInvoice(id);
-      this.feedback.announce(`Demo payment recorded for ${id}.`);
+  /** Each enrollment's three installments as one strip of ticket stubs, in installment order. */
+  protected readonly plans = computed(() =>
+    this.store.enrollments().map((enrollment) => {
+      const cohort = cohorts.find((c) => c.track === enrollment.track)!;
+      const tickets = this.store
+        .invoices()
+        .filter((invoice) => invoice.track === enrollment.track && installmentNumber(invoice))
+        .sort((a, b) => (installmentNumber(a) ?? 0) - (installmentNumber(b) ?? 0));
+      return { ...enrollment, cohort, tickets };
+    }),
+  );
+  /** Invoices Accounting issued outside a tuition plan. */
+  protected readonly otherInvoices = computed(() =>
+    this.store.invoices().filter((invoice) => !installmentNumber(invoice)),
+  );
+
+  /**
+   * Every purchased product; a product bought twice is shelved once. The order that just arrived comes first,
+   * so a repeat purchase still settles onto the shelf with its new order number.
+   */
+  protected readonly shelf = computed(() => {
+    const books = new Map<string, Book>();
+    const orders = this.store.orders();
+    const arriving = orders.filter((order) => order.id === this.arriving());
+    for (const order of [...arriving, ...orders])
+      for (const line of order.lines)
+        if (!books.has(line.productId))
+          books.set(line.productId, { ...line, orderId: order.id, date: order.date });
+    return [...books.values()];
+  });
+
+  pay(invoice: Invoice) {
+    this.feedback.attempt(async () => {
+      if (await this.store.payInvoice(invoice.id)) {
+        this.justPaid.update((ids) => new Set(ids).add(invoice.id));
+        const paidOn = this.store.invoices().find((i) => i.id === invoice.id)?.paidOn;
+        const date = paidOn
+          ? ' on ' + new DatePipe('en').transform(paidOn, 'mediumDate', 'UTC')
+          : '';
+        this.feedback.announce(`Payment confirmed for ${invoice.label}${date}. Stamped paid.`);
+      }
     });
   }
 
-  download(order: Order, line: OrderLine) {
-    const details = {
-      Course:
-        'Starter lesson\n\n1. Write a one-paragraph project brief.\n2. Build a minimal proof of concept using sample data.\n3. Document your decisions and add a verification checklist.',
-      Template:
-        'Project template\n\nProject name:\nGoal:\nAudience:\nInputs:\nDeliverables:\nMilestones:\nVerification checklist:',
-      Voucher: `Sample practice voucher\n\nCode: ${order.id}-${line.productId.toUpperCase()}\nFor the CodeMart classroom demo only.`,
-    };
-    downloadFile(
-      `codemart-${line.productId}.txt`,
-      `CodeMart · ${line.name}\nTrack: ${line.track}\nOrder: ${order.id}\n\n${details[line.kind]}\n`,
-      'text/plain;charset=utf-8',
-    );
+  download(book: Book) {
+    void this.feedback.attempt(async () => {
+      const contents = await this.store.download(book.orderId, book.productId);
+      downloadFile('codemart-' + book.productId + '.txt', contents, 'text/plain;charset=utf-8');
+    });
   }
 }

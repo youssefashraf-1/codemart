@@ -1,4 +1,12 @@
-import { addMonths, monthOf, monthlyReport, orderLine, today } from './domain';
+import {
+  addMonths,
+  invoiceStatus,
+  monthOf,
+  monthlyReport,
+  nextDue,
+  orderLine,
+  today,
+} from './domain';
 import { seed } from './seed';
 
 describe('CodeMart monthly finance', () => {
@@ -53,5 +61,16 @@ describe('CodeMart monthly finance', () => {
     const report = monthlyReport(data, month);
     expect(report.payroll[0]).toEqual(jasmine.objectContaining({ royalties: 0, net: 4070 }));
     expect(report.departments.every((row) => row.fees === 0 && row.sales === 0)).toBeTrue();
+  });
+
+  it('picks the earliest unpaid installment and labels overdue ones', () => {
+    const { invoices } = seed();
+    const mine = invoices.filter((invoice) => invoice.studentId === 'student-demo');
+    expect(nextDue(mine)?.label).toContain('Installment 2 of 3');
+    const late = { ...mine[1], dueOn: '2026-01-01', status: undefined };
+    expect(invoiceStatus(late, '2026-01-02')).toBe('Overdue');
+    expect(invoiceStatus({ ...late, paidOn: '2026-01-03' }, '2026-01-05')).toBe('Paid');
+    expect(invoiceStatus(late, '2026-01-01')).toBe('Due');
+    expect(nextDue(mine.map((invoice) => ({ ...invoice, paidOn: '2026-01-01' })))).toBeUndefined();
   });
 });
