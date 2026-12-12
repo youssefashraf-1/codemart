@@ -30,7 +30,9 @@ const html = readFileSync('docs/report/report.html', 'utf8')
     return values[key];
   })
   .replace(/<img src="(img\/[^"]+)" \/>/g, (tag, src) => {
-    if (existsSync('docs/report/' + src)) return tag;
+    // macOS saves screenshots as PNG: accept either extension for each name.
+    const found = [src, src.replace(/\.jpg$/, '.png')].find((f) => existsSync('docs/report/' + f));
+    if (found) return tag.replace(src, found);
     missing.push('docs/report/' + src);
     return `<div class="shot-missing">Screenshot needed<br /><code>docs/report/${src}</code></div>`;
   });
@@ -62,7 +64,7 @@ try {
   const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
   console.log(`${OUT}: ${pages} pages, ${(pdf.length / 1024).toFixed(0)} kB`);
   if (overflow.length) console.log('Content runs into the footer on:', overflow.join(', '));
-  if (missing.length) console.log('Screenshots still to add:\n  ' + missing.join('\n  '));
+  if (missing.length) console.log('Screenshots still to add (.jpg or .png):\n  ' + missing.join('\n  '));
   const empty = Object.entries(team).filter(([, v]) => !v);
   if (empty.length)
     console.log('Emails still to add in docs/report/team.json:', empty.map(([k]) => k).join(', '));

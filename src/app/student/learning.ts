@@ -95,7 +95,7 @@ export class Learning {
         this.justPaid.update((ids) => new Set(ids).add(invoice.id));
         const paidOn = this.store.invoices().find((i) => i.id === invoice.id)?.paidOn;
         const date = paidOn
-          ? ' on ' + new DatePipe('en').transform(paidOn, 'mediumDate', 'UTC')
+          ? ' on ' + new DatePipe('en').transform(paidOn, 'mediumDate')
           : '';
         this.feedback.announce(`Payment confirmed for ${invoice.label}${date}. Stamped paid.`);
       }

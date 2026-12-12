@@ -4,7 +4,7 @@
 
 1. Add the two missing GIU emails to [team.json](team.json).
 2. Save six screenshots in `docs/report/img/` with these exact names. Desktop shots should be
-   16:10 (for example a 1280×800 browser window). Use a freshly seeded database, so the Finance
+   full-window screenshots (Cmd + Shift + 4, then Space). Use a freshly seeded database, so the Finance
    figures are clean (`docker compose exec api php artisan migrate:fresh --seed`).
 
    | File | What to show | Signed in as |
