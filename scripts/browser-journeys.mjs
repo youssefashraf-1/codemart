@@ -29,6 +29,9 @@ const noSideways = `document.documentElement.scrollWidth <= innerWidth + 1`;
 
 async function mobileCheckout(cdp) {
   const tab = await freshTab(cdp, { mobile: true });
+  if (process.env.CPU_SLOWDOWN)
+    await tab.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU_SLOWDOWN) });
+  await tab.eval(`true`);
   try {
     await tab.open('/');
     await tab.until(`document.body.innerText.includes('API connected')`);
@@ -51,10 +54,22 @@ async function mobileCheckout(cdp) {
       return !!hit && (hit === el || el.contains(hit)); })()`,
       5000,
     );
-    await tab.tap(add);
-    await tab.until(
-      `!!document.querySelector('[aria-label="Remove Angular in Practice from bag"]')`,
+    await tab.eval(
+      `window.__hits = []; document.addEventListener('click', (e) => window.__hits.push(e.target.outerHTML.slice(0, 120)), true); true`,
     );
+    await tab.tap(add);
+    try {
+      await tab.until(
+        `!!document.querySelector('[aria-label="Remove Angular in Practice from bag"]')`,
+        15_000,
+      );
+    } catch (error) {
+      // Seen once on GitHub's runner only: report what the tap reached and what the app said.
+      const seen = await tab.eval(
+        `JSON.stringify({ clicks: window.__hits, toast: document.querySelector('.toast')?.textContent, button: document.querySelector('${add}')?.outerHTML.slice(0, 160) })`,
+      );
+      throw new Error('Add to bag did not register. ' + seen + '\n' + error.message);
+    }
     await tab.tap(await mark(tab, `document.querySelector('a.nav-bag')`, 'go-bag'));
     await tab.until(
       `location.hash === '#/bag' && document.body.innerText.includes('Angular in Practice')`,

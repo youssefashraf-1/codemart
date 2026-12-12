@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CodeMart · Milestone 2 report</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --ink: #17231b; --muted: #4f5d53; --paper: #f4f3ee; --card: #e9ecdf; --line: #d8dccf; --lime: #c8f03a; --web: #9ccf3a; --data: #7a6ee6; --cyber: #e98a4f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #888; }
+  body { font: 10.2pt/1.42 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 13mm 15mm 11mm; background: var(--paper); margin: 0 auto 8mm; position: relative; overflow: hidden; page-break-after: always; }
+  .page:last-child { page-break-after: auto; margin-bottom: 0; }
+  @media print { html, body { background: var(--paper); } .page { margin: 0; } }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4mm; border-bottom: 1px solid var(--line); margin-bottom: 5mm; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15pt; letter-spacing: -.02em; }
+  .logo { width: 22px; height: 22px; border-radius: 4px; background: var(--ink); color: var(--lime); font: 800 7.5pt/22px system-ui; text-align: center; }
+  .crumb { font: 700 7.6pt/1 -apple-system, sans-serif; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+  .eyebrow { font: 700 7.6pt/1.2 -apple-system, sans-serif; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin: 0 0 2mm; }
+  h1 { font-size: 34pt; line-height: 1; margin: 0 0 1.5mm; letter-spacing: -.035em; }
+  h2 { font-size: 13.5pt; margin: 0 0 2mm; letter-spacing: -.015em; }
+  h3 { font-size: 10.4pt; margin: 0 0 1mm; }
+  p { margin: 0 0 2.2mm; }
+  .sub { font-size: 15pt; font-weight: 700; margin: 0 0 3mm; letter-spacing: -.01em; }
+  .team { font-size: 12pt; font-weight: 700; margin: 0 0 2.5mm; }
+  .box { background: var(--card); border-radius: 6px; padding: 3.2mm 4.5mm; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font: 700 7.3pt/1.2 -apple-system, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 1.4mm 1.5mm; }
+  td { padding: 1.5mm 1.5mm; vertical-align: top; border-top: 1px solid #d3d8c7; }
+  .members td:first-child { font-weight: 700; }
+  .missing { background: #ffe86b; padding: 0 3px; border-radius: 2px; font-weight: 700; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .arch { display: grid; grid-template-columns: 1fr 14mm 1fr 14mm 1fr; align-items: stretch; margin: 2mm 0 3mm; }
+  .tier { background: #fffffb; border: 1.4px solid var(--ink); border-radius: 6px; padding: 2.6mm 3mm; font-size: 8.6pt; line-height: 1.35; }
+  .tier h3 { font-size: 10pt; margin-bottom: 1mm; }
+  .tier ul { margin: 0; padding-left: 3.6mm; }
+  .arrow { display: flex; flex-direction: column; justify-content: center; align-items: center; font: 700 6.8pt/1.15 ui-monospace, Menlo, monospace; color: var(--muted); text-align: center; }
+  .arrow::before { content: '⟷'; font-size: 15pt; color: var(--ink); }
+  ul.tight { margin: 0; padding-left: 4.2mm; } ul.tight li { margin-bottom: 1mm; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-bottom: 3.5mm; }
+  figure { margin: 0; }
+  figure img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 4px; display: block; background: #fff; }
+  .shot-missing { aspect-ratio: 16 / 10; border: 1.5px dashed #9aa38f; border-radius: 4px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: 8pt; font-weight: 700; color: var(--muted); background: #fbfbf6; }
+  .shot-missing code { font-size: 6.6pt; font-weight: 400; }
+  figcaption { font-size: 7.6pt; color: var(--muted); margin-top: 1mm; line-height: 1.3; }
+  figcaption b { color: var(--ink); }
+  .storage td { font-size: 8.4pt; line-height: 1.34; }
+  .storage td:first-child { font-weight: 700; white-space: nowrap; }
+  .tag { display: inline-block; font: 700 6.8pt/1 ui-monospace, Menlo, monospace; background: var(--ink); color: var(--lime); padding: 1px 4px; border-radius: 2px; }
+  .metric { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 1.5mm 0 3mm; }
+  .metric div { background: #fffffb; border: 1px solid var(--line); border-radius: 6px; padding: 2.6mm 3mm; }
+  .metric b { display: block; font-size: 17pt; letter-spacing: -.02em; line-height: 1.1; }
+  .metric small { color: var(--muted); font-size: 7.8pt; display: block; }
+  .tests td { font-size: 8.5pt; }
+  .pass { color: #3c6d12; font-weight: 800; }
+  .bug { border-left: 4px solid var(--ink); background: #fffffb; padding: 2.6mm 3.5mm; border-radius: 0 6px 6px 0; font-size: 9pt; }
+  .bug p { margin-bottom: 1.4mm; }
+  footer { position: absolute; left: 15mm; right: 15mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 7.3pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 2mm; }
+  code { font: 8.4pt ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+
+<!-- ───────────── Page 1 ───────────── -->
+<section class="page">
+  <header class="top"><div class="brand"><span class="logo">CM</span>CodeMart.</div><div class="crumb">Course project / Milestone 2</div></header>
+  <p class="eyebrow">Idea 4 / 12 December 2026</p>
+  <h1>CodeMart</h1>
+  <p class="sub">Coding bootcamp &amp; digital store</p>
+  <p class="team">ElHaram el rabe3</p>
+  <div class="box" style="margin-bottom:4mm">
+    <table class="members">
+      <tr><th>Team member</th><th>Student ID</th><th>GIU email</th></tr>
+      <tr><td>Mohamed Ahmed Mostafa</td><td>16003169</td><td>{{EMAIL_MOHAMED}}</td></tr>
+      <tr><td>Abdelrahman Ihab Hussien</td><td>16006439</td><td>{{EMAIL_ABDELRAHMAN}}</td></tr>
+      <tr><td>Youssef Ashraf Mekhaiel</td><td>16009475</td><td>youssef.mekhaiel@student.giu-uni.de</td></tr>
+    </table>
+  </div>
+
+  <h2>Project idea</h2>
+  <p>CodeMart is a coding bootcamp with a digital store. Students join a <b>Web, Data or Cyber</b> cohort and pay tuition in <b>three installments</b> through a classroom payment simulator. They also buy short courses, project templates and assessment vouchers, which unlock downloads straight away. Each course sale earns its instructor a <b>royalty</b>. <b>Accounting</b> sees every sale and payment, departmental budgets, instructor payroll and monthly reports. <b>Admin</b> manages the catalog. In Milestone 2 the Angular app moved from browser storage to a Laravel API and a MySQL database, and was restyled as an independent <b>campus print shop</b>: posters, course jackets, printed receipts, tear-off tuition tickets and ledger slips.</p>
+
+  <h2>Angular – Laravel – MySQL design</h2>
+  <div class="arch">
+    <div class="tier"><h3>Angular 22 (browser)</h3><ul>
+      <li>Standalone components, signals store</li>
+      <li>Route guards ask Laravel who is signed in (<code>/api/me</code>)</li>
+      <li>Every read and write goes through <code>/api</code></li>
+      <li>Loading, retry, permission and not-found states</li></ul></div>
+    <div class="arrow">JSON<br/>cookies<br/>CSRF</div>
+    <div class="tier"><h3>Laravel 12 API</h3><ul>
+      <li>Cookie sessions, hashed passwords, CSRF</li>
+      <li>Role and ownership checks on every route</li>
+      <li>Prices, royalties and tuition split calculated on the server</li>
+      <li>Idempotent checkout and payment (locks and request keys)</li></ul></div>
+    <div class="arrow">SQL<br/>transactions</div>
+    <div class="tier"><h3>MySQL 8.4</h3><ul>
+      <li>14 business tables with foreign keys</li>
+      <li>Unique emails, one enrollment per cohort</li>
+      <li>Order items keep the title, instructor, price and royalty <i>as sold</i></li>
+      <li>Seeded demo store and accounts</li></ul></div>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>Data model</h3>
+      <p style="font-size:9pt">Accounts: <code>users</code>, <code>profiles</code>. Bootcamp: <code>cohorts</code>, <code>enrollments</code>, <code>tuition_plans</code>, <code>installments</code>, <code>invoices</code>, <code>payments</code>. Store: <code>instructors</code>, <code>digital_products</code>, <code>orders</code>, <code>order_items</code>. Finance: <code>budget_entries</code>, <code>instructor_payroll</code>. Every order belongs to a student, and every order item to a product. Changing a product's price or instructor later never changes an old receipt or royalty.</p>
+    </div>
+    <div>
+      <h3>Key rules enforced by Laravel</h3>
+      <ul class="tight" style="font-size:9pt">
+        <li>Tuition splits into three installments that add up to the exact total, including rounding.</li>
+        <li>A double-click or retried request cannot buy an item, enroll in a cohort or pay an installment twice.</li>
+        <li>A student can open only their own receipts, payments and downloads. Accounting operations reject students.</li>
+        <li>Reports group sales by order date and installments by payment date, in Cairo time.</li>
+      </ul>
+    </div>
+  </div>
+  <p style="font-size:9pt;margin-top:1mm"><b>Run it:</b> <code>docker compose up --build</code> starts Laravel, PHP 8.4 and MySQL. Then run <code>npm ci &amp;&amp; npm start</code> and open <code>localhost:4200</code>. Demo accounts are <code>student</code>, <code>finance</code> and <code>admin</code>, all with password <code>Demo@2026</code>.</p>
+  <footer><span>CodeMart · ElHaram el rabe3 · Web Programming WS26</span><span>1 / 3</span></footer>
+</section>
+
+<!-- ───────────── Page 2 ───────────── -->
+<section class="page">
+  <header class="top"><div class="brand"><span class="logo">CM</span>CodeMart.</div><div class="crumb">Sample screens &amp; where data lives</div></header>
+  <h2>Sample screens from the running application</h2>
+  <div class="shots">
+    <figure><img src="img/poster-wall.jpg" /><figcaption><b>Poster wall.</b> One oversized poster per track: braces for Web, a dot plot for Data, cutout letters for Cyber.</figcaption></figure>
+    <figure><img src="img/course-jacket.jpg" /><figcaption><b>Course jacket.</b> The front shows the title, instructor and price. It opens to the summary and <i>Add to bag</i>.</figcaption></figure>
+    <figure><img src="img/order-pad.jpg" /><figcaption><b>Order pad.</b> The bag lives in the Laravel session. Laravel checks availability and totals.</figcaption></figure>
+    <figure><img src="img/student-receipt.jpg" /><figcaption><b>Student receipt.</b> Prints after a confirmed checkout, with the order number, items, amount and download.</figcaption></figure>
+    <figure><img src="img/accounting-copy.jpg" /><figcaption><b>Accounting copy.</b> The same order number. The royalty slip unfolds: EGP 1,250 × 12% = EGP 150 for Dina Sami.</figcaption></figure>
+    <figure><img src="img/tuition-tickets.jpg" /><figcaption><b>Tuition tickets.</b> Three stubs. The paid one is stamped with its real date, and <i>Pay next</i> marks the next one by text and position.</figcaption></figure>
+  </div>
+
+  <h2>What lives where, and why</h2>
+  <table class="storage">
+    <tr><th style="width:24mm">Place</th><th style="width:58mm">What CodeMart keeps there</th><th>Privacy and usability</th></tr>
+    <tr><td><span class="tag">MySQL</span></td><td>Accounts and profiles (hashed passwords), cohorts, enrollments, installments, invoices, payments, products, orders with the prices as sold, budgets and payroll.</td><td>Shared business records live on the server only, so Student and Accounting browsers see the same figures. Laravel checks ownership before returning anything. Only the last four card digits of the classroom test card are stored.</td></tr>
+    <tr><td><span class="tag">Server session</span></td><td>Who is signed in, and the shopping bag. Laravel rotates the session ID at login, expires it after 30 idle minutes, and keeps a guest's bag when they sign in.</td><td>Nothing in the browser can change its own role. The bag survives refreshes and follows a guest into their account. If a session expires at checkout, CodeMart says so, and the bag is filled again after the student signs in.</td></tr>
+    <tr><td><span class="tag">Cookies</span></td><td>An HttpOnly session cookie and the XSRF token (Laravel). <code>codemart_track</code>: the last chosen track, for 30 days. Laravel sets it to the student's own track on their first visit.</td><td>Scripts cannot read the session cookie, and every write needs the CSRF token. The track cookie only opens the store on a relevant collection, and carries no personal or payment data.</td></tr>
+    <tr><td><span class="tag">Local storage</span></td><td>The sound effects on/off preference.</td><td>A device preference that needs no account, and is not shared with the server.</td></tr>
+    <tr><td><span class="tag">Session storage</span></td><td>The assistant's conversation and an optional AI key.</td><td>Cleared when the tab closes. The assistant only receives public catalog facts and the visitor's role.</td></tr>
+  </table>
+  <p style="font-size:8.6pt;margin-top:2.5mm;color:var(--muted)">LogRocket recordings mask every typed value, credentials, cookies, personal API responses and student names, and identify a session only by account ID and role.</p>
+  <footer><span>CodeMart · ElHaram el rabe3 · Web Programming WS26</span><span>2 / 3</span></footer>
+</section>
+
+<!-- ───────────── Page 3 ───────────── -->
+<section class="page">
+  <header class="top"><div class="brand"><span class="logo">CM</span>CodeMart.</div><div class="crumb">Testing, a bug we fixed &amp; performance</div></header>
+  <h2>Testing</h2>
+  <p style="font-size:9.2pt">One command, <code>scripts/test-all.sh --fresh</code>, starts an empty database, migrates and seeds it, and runs every suite. GitHub Actions runs the same suites on every push. Latest fresh-database run (12 Dec 2026): <b class="pass">14 of 14 passed</b>.</p>
+  <table class="tests">
+    <tr><th>Kind</th><th>What it proves</th><th>Where</th></tr>
+    <tr><td>Unit</td><td>Tuition rounding (three parts add up exactly), royalties at checkout, monthly totals against a month calculated by hand</td><td><code>tuition_unit.php</code>, <code>store_unit.php</code>, <code>finance_report.php</code>, 46 Angular tests</td></tr>
+    <tr><td>Integration</td><td>Register, log in, profile create/read/update/delete, log out, role and ownership limits; enroll → 3 installments → pay → Accounting sees one payment; checkout → download → royalty → monthly export; 5 simultaneous checkouts make 1 order, 8 simultaneous payments make 1 payment; a price and instructor change keeps the earlier receipt</td><td><code>auth_http.py</code>, <code>tuition_http.py</code>, <code>store_http.py</code>, <code>finance_http.py</code>, <code>session_http.py</code></td></tr>
+    <tr><td>Browser</td><td>Checkout on a 375 px phone by touch; keyboard-only checkout with visible focus; session expiry mid-checkout; login survives refresh and route guards</td><td><code>browser-journeys.mjs</code>, <code>auth_browser.py</code></td></tr>
+  </table>
+
+  <h2 style="margin-top:4mm">A real bug, its fix and the test that confirms it</h2>
+  <div class="bug">
+    <p><b>Bug.</b> When a student's session expired with a course in the bag, <i>Place order</i> emptied the bag and showed only "Your bag is empty". Nothing said the session had ended, and the course had to be found and added again. The error message existed, but the page only showed it while the bag had items.</p>
+    <p><b>Found by</b> the new browser test, which passes Laravel's real 30-minute idle timeout and then clicks <i>Place order</i>. It failed, waiting for a "session has ended" message.</p>
+    <p><b>Fix.</b> The store remembers the bag's items when Laravel answers 401 or 419. The bag page shows a <i>Session ended</i> notice: the order was not placed, nothing was charged, and <i>Sign in again</i> is offered. After sign-in, the student is back on the bag with the items restored.</p>
+    <p style="margin:0"><b>Confirmed by</b> the browser test, which passes with the fix and fails again without it, and by 3 new Angular tests.</p>
+  </div>
+
+  <h2 style="margin-top:4mm">Three LogRocket measurements</h2>
+  <p style="font-size:9.2pt">CodeMart times three journeys from the user's action until the result is painted, and sends each as a LogRocket custom event. Median of 5 Chrome runs:</p>
+  <div class="metric">
+    <div><small>Catalog opened → cards visible</small><b>{{CATALOG_NORMAL}} ms</b><small>{{CATALOG_SLOW}} on Slow 4G</small></div>
+    <div><small>Checkout submitted → receipt visible</small><b>{{CHECKOUT_NORMAL}} ms</b><small>{{CHECKOUT_SLOW}} on Slow 4G</small></div>
+    <div><small>Finance opened → monthly totals visible</small><b>{{FINANCE_NORMAL}} ms</b><small>{{FINANCE_SLOW}} on Slow 4G</small></div>
+  </div>
+  <p style="font-size:9.2pt"><b>Decision: shorten the receipt animation.</b> With the original 1.25 s print animation, checkout took <b>1,471 ms</b>, and <b>1,283 ms (87%)</b> of it came after Laravel had already confirmed the order (50 ms). We kept the printer and cut the animation to 0.6 s, which brought checkout down to <b>{{CHECKOUT_NORMAL}} ms (−45%)</b>. Reduced-motion users get the receipt at once. On Slow 4G, cold opens spend most of their time downloading the app, not waiting for the API. Loading the LogRocket SDK only when it is turned on kept 17 kB out of every first download.</p>
+  <footer><span>CodeMart · ElHaram el rabe3 · Web Programming WS26</span><span>3 / 3</span></footer>
+</section>
+</body>
+</html>

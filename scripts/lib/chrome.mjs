@@ -1,7 +1,7 @@
 // Drives real Chrome over the DevTools protocol with no extra packages (Node's built-in WebSocket).
 // Shared by scripts/measure-journeys.mjs (Phase 12) and scripts/browser-journeys.mjs (Phase 13).
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -23,8 +23,10 @@ class Cdp {
     this.ws = new WebSocket(url);
     this.id = 0;
     this.pending = new Map();
+    this.listeners = new Set();
     this.ws.onmessage = ({ data }) => {
       const msg = JSON.parse(data);
+      if (msg.method) for (const listener of this.listeners) listener(msg);
       const waiter = this.pending.get(msg.id);
       if (!waiter) return;
       this.pending.delete(msg.id);
@@ -78,7 +80,10 @@ export async function launchChrome() {
  * A fresh, cookie-less browser profile (incognito-like context) with one visible, focused tab.
  * `network`: DevTools throttling conditions. `mobile`: emulate a 375×812 touch phone.
  */
-export async function freshTab(cdp, { network = null, mobile = false } = {}) {
+export async function freshTab(
+  cdp,
+  { network = null, mobile = false, width = 0, height = 0, scale = 2 } = {},
+) {
   const { browserContextId } = await cdp.send('Target.createBrowserContext');
   const { targetId } = await cdp.send('Target.createTarget', {
     url: 'about:blank',
@@ -86,7 +91,15 @@ export async function freshTab(cdp, { network = null, mobile = false } = {}) {
   });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   const tab = {
+    contextId: browserContextId,
     send: (method, params) => cdp.send(method, params, sessionId),
+    /** Calls `handler(params)` for every `method` event from this tab. Returns an unsubscribe function. */
+    on(method, handler) {
+      const listener = (msg) =>
+        msg.sessionId === sessionId && msg.method === method && handler(msg.params);
+      cdp.listeners.add(listener);
+      return () => cdp.listeners.delete(listener);
+    },
     async eval(expression) {
       const { result, exceptionDetails } = await this.send('Runtime.evaluate', {
         expression,
@@ -148,6 +161,11 @@ export async function freshTab(cdp, { network = null, mobile = false } = {}) {
       await this.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point });
       await this.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     },
+    /** Saves the visible viewport as a JPEG. */
+    async shot(file) {
+      const { data } = await this.send('Page.captureScreenshot', { format: 'jpeg', quality: 86 });
+      writeFileSync(file, Buffer.from(data, 'base64'));
+    },
     close: () => cdp.send('Target.disposeBrowserContext', { browserContextId }),
   };
   await tab.send('Page.enable');
@@ -157,6 +175,13 @@ export async function freshTab(cdp, { network = null, mobile = false } = {}) {
   await tab.send('Network.enable');
   await tab.send('Network.setCacheDisabled', { cacheDisabled: true });
   if (network) await tab.send('Network.emulateNetworkConditions', { offline: false, ...network });
+  if (width && !mobile)
+    await tab.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: scale,
+      mobile: false,
+    });
   if (mobile) {
     await tab.send('Emulation.setDeviceMetricsOverride', {
       width: 375,
