@@ -383,7 +383,8 @@
                       <h3 class="order-number">{{ found.order.id }}</h3>
                       <p class="muted">
                         {{ found.order.date | date: 'mediumDate' }} ·
-                        {{ found.order.studentName }} · total {{ money(found.order.total) }}
+                        <span data-private>{{ found.order.studentName }}</span> · total
+                        {{ money(found.order.total) }}
                       </p>
                       @if (found.line) {
                         <app-royalty-slip [order]="found.order" [line]="found.line" />
@@ -406,7 +407,7 @@
                       <dl class="slip-rows">
                         <div>
                           <dt>Student</dt>
-                          <dd>{{ found.payment.studentName }}</dd>
+                          <dd data-private>{{ found.payment.studentName }}</dd>
                         </div>
                         <div>
                           <dt>Invoice</dt>
@@ -530,7 +531,7 @@
                 >Student
                 <select name="student" [(ngModel)]="entry.studentId" required>
                   @for (student of students(); track student.id) {
-                    <option [value]="student.id">
+                    <option [value]="student.id" data-private>
                       {{ student.name }} ({{ student.username }})
                     </option>
                   }
@@ -597,7 +598,7 @@
                 @for (invoice of fees(); track invoice.id) {
                   <tr>
                     <td>
-                      <strong>{{ studentName(invoice.studentId) }}</strong><span
+                      <strong data-private>{{ studentName(invoice.studentId) }}</strong><span
                         class="cell-note"
                         >{{ invoice.track }}</span
                       >

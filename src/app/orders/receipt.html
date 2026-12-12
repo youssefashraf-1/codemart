@@ -6,7 +6,9 @@
         <h1>
           Order <span class="order-number">{{ order.id }}</span>
         </h1>
-        <p>{{ order.date | date: 'mediumDate' }} · {{ order.studentName }}</p>
+        <p>
+          {{ order.date | date: 'mediumDate' }} · <span data-private>{{ order.studentName }}</span>
+        </p>
       </header>
       <div class="ledger-copy" [class.has-slip]="!!selectedLine()">
         <section class="panel ledger-slip receipt" [attr.aria-label]="'Sales in order ' + order.id">

@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { money, Receipt as Order, total } from '../domain';
@@ -7,6 +15,7 @@ import { downloadFile } from '../download';
 import { Feedback } from '../feedback';
 import { RoyaltySlip } from '../print/royalty-slip';
 import { Problem } from '../shared/problem';
+import { afterPaint, Perf } from '../perf';
 import { Store } from '../store';
 
 /** One order number, two copies: the student's receipt with downloads, and Accounting's copy with royalties. */
@@ -17,6 +26,9 @@ import { Store } from '../store';
 export class Receipt {
   protected readonly store = inject(Store);
   private readonly feedback = inject(Feedback);
+  private readonly perf = inject(Perf);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap);
   protected readonly money = money;
   protected readonly order = signal<Order | null>(null);
@@ -50,8 +62,35 @@ export class Receipt {
   protected load() {
     this.error.set(null);
     this.store.receipt(this.id()?.get('id') ?? '').then(
-      (order) => this.order.set(order),
-      (error: Error) => this.error.set(error),
+      (order) => {
+        this.order.set(order);
+        if (this.perf.running('checkout')) this.measureReceipt();
+      },
+      (error: Error) => {
+        this.perf.cancel('checkout');
+        this.error.set(error);
+      },
+    );
+  }
+
+  /** Phase 12: the receipt counts as visible once painted, after the print animation if it plays. */
+  private measureReceipt() {
+    this.perf.phase('checkout', 'receiptLoadedMs');
+    afterNextRender(
+      () => {
+        const slip = this.host.nativeElement.querySelector<HTMLElement>('.paper-receipt');
+        const animated = this.printing && !!slip && getComputedStyle(slip).animationName !== 'none';
+        if (!animated) {
+          void afterPaint().then(() => this.perf.end('checkout'));
+          return;
+        }
+        this.perf.phase('checkout', 'animationStartMs');
+        // `finished` also resolves when the animation already ended before this ran.
+        void Promise.all(slip!.getAnimations().map((animation) => animation.finished))
+          .then(() => this.perf.end('checkout'))
+          .catch(() => this.perf.end('checkout'));
+      },
+      { injector: this.injector },
     );
   }
 

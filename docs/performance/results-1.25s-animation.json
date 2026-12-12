@@ -1,0 +1,146 @@
+{
+  "app": "http://127.0.0.1:4200",
+  "runsPerJourney": 5,
+  "measuredAt": "2026-12-12T19:35:42.420Z",
+  "runs": {
+    "normal": {
+      "catalog": [
+        {
+          "journey": "catalog",
+          "durationMs": 201,
+          "phases": {},
+          "at": "2026-12-12T19:35:42.928Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 160,
+          "phases": {},
+          "at": "2026-12-12T19:35:46.717Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 159,
+          "phases": {},
+          "at": "2026-12-12T19:35:50.300Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 168,
+          "phases": {},
+          "at": "2026-12-12T19:35:53.826Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 174,
+          "phases": {},
+          "at": "2026-12-12T19:35:57.410Z"
+        }
+      ],
+      "checkout": [
+        {
+          "journey": "checkout",
+          "durationMs": 1667,
+          "phases": {
+            "apiMs": 48,
+            "receiptLoadedMs": 380,
+            "animationStartMs": 384
+          },
+          "at": "2026-12-12T19:35:45.436Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 1471,
+          "phases": {
+            "apiMs": 50,
+            "receiptLoadedMs": 177,
+            "animationStartMs": 179
+          },
+          "at": "2026-12-12T19:35:49.003Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 1493,
+          "phases": {
+            "apiMs": 61,
+            "receiptLoadedMs": 196,
+            "animationStartMs": 198
+          },
+          "at": "2026-12-12T19:35:52.602Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 1440,
+          "phases": {
+            "apiMs": 49,
+            "receiptLoadedMs": 177,
+            "animationStartMs": 179
+          },
+          "at": "2026-12-12T19:35:56.138Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 1435,
+          "phases": {
+            "apiMs": 52,
+            "receiptLoadedMs": 174,
+            "animationStartMs": 177
+          },
+          "at": "2026-12-12T19:35:59.704Z"
+        }
+      ],
+      "finance": [
+        {
+          "journey": "finance",
+          "durationMs": 208,
+          "phases": {
+            "apiMs": 186
+          },
+          "at": "2026-12-12T19:35:46.386Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 209,
+          "phases": {
+            "apiMs": 176
+          },
+          "at": "2026-12-12T19:35:49.918Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 197,
+          "phases": {
+            "apiMs": 173
+          },
+          "at": "2026-12-12T19:35:53.485Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 200,
+          "phases": {
+            "apiMs": 178
+          },
+          "at": "2026-12-12T19:35:57.069Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 198,
+          "phases": {
+            "apiMs": 170
+          },
+          "at": "2026-12-12T19:36:00.636Z"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "normal": {
+      "catalogMs": 168,
+      "checkoutApiMs": 50,
+      "checkoutReceiptLoadedMs": 177,
+      "checkoutVisibleMs": 1471,
+      "checkoutAnimationWaitMs": 1283,
+      "financeApiMs": 176,
+      "financeVisibleMs": 200
+    }
+  }
+}

@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { afterPaint, Perf } from '../perf';
 import { Router } from '@angular/router';
 import {
   addMonths,
@@ -79,6 +80,7 @@ export class Office {
   private readonly injector = inject(Injector);
   private readonly feedback = inject(Feedback);
   private readonly router = inject(Router);
+  private readonly perf = inject(Perf);
   protected readonly section = signal<Section>('Overview');
   protected readonly menu = computed<Section[]>(() =>
     this.store.canAccess('admin') ? [...sections, 'Catalog'] : sections,
@@ -146,7 +148,15 @@ export class Office {
       this.reportError.set('');
       this.store.financeReport(month).then(
         (report) => {
-          if (this.month() === month) this.report.set(report);
+          if (this.month() !== month) return;
+          this.report.set(report);
+          // Phase 12: Finance opening → monthly totals visible.
+          if (this.perf.running('finance')) {
+            this.perf.phase('finance', 'apiMs');
+            afterNextRender(() => void afterPaint().then(() => this.perf.end('finance')), {
+              injector: this.injector,
+            });
+          }
         },
         (error: Error) => {
           if (this.month() === month) this.reportError.set(error.message);

@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   computed,
+  effect,
   inject,
   Injector,
   signal,
@@ -14,6 +15,7 @@ import { kinds, money, Track, tracks } from '../domain';
 import { Jacket } from '../print/jacket';
 import { slideIn } from '../print/motion';
 import { TrackArt } from '../print/track-art';
+import { afterPaint, Perf } from '../perf';
 import { Store } from '../store';
 
 type Filter = Track | 'All';
@@ -54,6 +56,24 @@ export class Catalog {
               .includes(query)),
       );
   });
+
+  constructor() {
+    // Phase 12: catalog opening → product cards visible.
+    const perf = inject(Perf);
+    if (!perf.running('catalog')) return;
+    const watch = effect(() => {
+      if (!this.store.products().length) return;
+      watch.destroy();
+      afterNextRender(
+        () =>
+          void afterPaint().then(() => {
+            if (this.host.nativeElement.querySelector('app-jacket, .track-empty'))
+              perf.end('catalog');
+          }),
+        { injector: this.injector },
+      );
+    });
+  }
 
   selectTrack(next: Filter) {
     const order = this.filters;

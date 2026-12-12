@@ -14,7 +14,7 @@ import { Store } from '../store';
           <p class="eyebrow">Account</p>
           <h1>Your profile.</h1>
         </header>
-        <section class="panel profile-panel">
+        <section class="panel profile-panel" data-private>
           <div class="profile-heading">
             @if (user.avatar) {
               <img

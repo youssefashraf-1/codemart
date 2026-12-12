@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Feedback } from '../feedback';
 import { money } from '../domain';
+import { Perf } from '../perf';
 import { Store } from '../store';
 
 @Component({
@@ -12,6 +13,7 @@ export class Bag {
   protected readonly store = inject(Store);
   private readonly router = inject(Router);
   private readonly feedback = inject(Feedback);
+  private readonly perf = inject(Perf);
   protected readonly money = money;
   protected readonly placing = signal(false);
   protected readonly failure = signal('');
@@ -28,12 +30,16 @@ export class Bag {
     if (this.placing()) return;
     this.placing.set(true);
     this.failure.set('');
+    // Phase 12: checkout submission → confirmed receipt visible (ended on the receipt page).
+    this.perf.start('checkout');
     try {
       const receipt = await this.store.checkout();
+      this.perf.phase('checkout', 'apiMs');
       this.feedback.announce(`Order ${receipt.id} placed. Your downloads are ready.`);
       // The receipt page prints the slip only because this navigation carries the confirmed order.
       void this.router.navigate(['/orders', receipt.id], { state: { printed: receipt.id } });
     } catch (error) {
+      this.perf.cancel('checkout'); // a failed attempt shows no receipt, so it is not a timing
       const message = error instanceof Error ? error.message : 'Checkout failed.';
       this.failure.set(message);
       this.feedback.announce(message, 'error');

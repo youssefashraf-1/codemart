@@ -131,6 +131,12 @@ Every screen reads and writes through Laravel: signup, login, profile, cohorts, 
 - An unknown URL, such as http://localhost:4200/#/no/such/page, opens a **page-not-found** screen with links back to the home page, store and cohorts.
 - `src/app/states.spec.ts` covers these states in Angular. `backend/tests/session_http.py` checks the track cookie and the status codes Laravel returns: run `python3 backend/tests/session_http.py` with Compose running.
 
+## Performance and LogRocket
+
+CodeMart times three journeys: catalog opening → product cards visible, checkout → confirmed receipt visible, and Finance opening → monthly totals visible. The timings are kept in the tab as `window.codemartTimings`. When a LogRocket project ID is set in `src/app/telemetry.config.ts`, they are also sent to LogRocket as custom events. LogRocket recordings mask typed values, credentials, cookies, personal API payloads and student names.
+
+With Compose and `npm start -- --configuration production --host 127.0.0.1` running, `node scripts/measure-journeys.mjs 5` measures each journey 5 times in Chrome, on a normal network and on Slow 4G. Results, the dashboard setup and the animation decision are in [docs/performance/case-study.md](docs/performance/case-study.md).
+
 ## Design: the campus print shop
 
 The interface follows [docs/design/art-direction.md](docs/design/art-direction.md): a poster wall for the storefront, course jackets for products, an order pad for the bag, a receipt that prints after checkout with a royalty slip for Accounting, a bookshelf for purchases, tear-off tickets for tuition and a ruled ledger for Finance. Web, Data and Cyber use oversized braces, a dot plot and cutout lettering. Every animation has a reduced-motion version, the receipt appears at once for reduced-motion users, the printer tone follows the existing sound preference, and keyboard focus stays visible.

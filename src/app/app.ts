@@ -1,6 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, effect, inject, signal } from '@angular/core';
+import {
+  NavigationStart,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { Journey, Perf } from './perf';
 import { Assistant } from './assistant/assistant';
 import { Feedback } from './feedback';
 import { Store } from './store';
@@ -18,6 +25,16 @@ export class App {
   protected readonly apiStatus = signal('Checking API…');
 
   constructor() {
+    // Phase 12: a catalog or Finance journey starts when the visitor navigates there. On the
+    // first navigation it starts at the page load itself, so a cold open is measured in full.
+    const perf = inject(Perf);
+    effect(() => perf.identify(this.store.user()));
+    const journeys: Record<string, Journey> = { '/store': 'catalog', '/office': 'finance' };
+    this.router.events.subscribe((event) => {
+      if (!(event instanceof NavigationStart)) return;
+      const journey = journeys[event.url.split(/[?#]/)[0]];
+      if (journey) perf.start(journey, event.id === 1 ? 0 : performance.now());
+    });
     inject(HttpClient)
       .get<{ service: string; status: string }>('/api/health')
       .subscribe({

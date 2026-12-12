@@ -2135,7 +2135,7 @@ app-jacket.jacket {
   background: var(--tear);
 }
 .printing .paper-receipt {
-  animation: print-out 1.25s cubic-bezier(0.4, 0.1, 0.3, 1) both;
+  animation: print-out 0.6s cubic-bezier(0.4, 0.1, 0.3, 1) both;
 }
 @keyframes print-out {
   from {
