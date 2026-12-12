@@ -1,4 +1,6 @@
 import { Injectable, signal } from '@angular/core';
+import { explain } from './shared/explain';
+import { ApiError } from './store';
 
 export type Tone = 'success' | 'error';
 export const soundKey = 'codemart.sound.v1';
@@ -27,10 +29,7 @@ export class Feedback {
     try {
       await action();
     } catch (error) {
-      this.announce(
-        error instanceof Error ? error.message : 'Something went wrong. Try again.',
-        'error',
-      );
+      this.announce(describe(error), 'error');
     }
   }
 
@@ -85,4 +84,16 @@ export class Feedback {
       // Audio is an enhancement only; ignore failures.
     }
   }
+}
+
+/**
+ * The message for a failed action. Validation errors speak for themselves; connection, session,
+ * permission and missing-record failures say what kind of problem it was first.
+ */
+export function describe(error: unknown) {
+  if (!(error instanceof Error)) return 'Something went wrong. Try again.';
+  if (!(error instanceof ApiError) || ![0, 401, 403, 404, 419].includes(error.status))
+    return error.message;
+  const { title } = explain(error);
+  return error.message === title ? title : title + ' ' + error.message;
 }

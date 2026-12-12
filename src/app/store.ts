@@ -37,6 +37,24 @@ export interface Registration {
   preferences: Preferences;
 }
 
+/**
+ * A failed API call. `status` is the HTTP status, or 0 when Laravel could not be reached,
+ * so pages can tell a missing record (404) from a permission problem (403) or a dropped connection.
+ */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+  /** Worth trying again: the connection dropped or the server failed, not a refusal. */
+  get retryable() {
+    return this.status === 0 || this.status === 408 || this.status === 429 || this.status >= 500;
+  }
+}
+
 function emptyRecords(): Records {
   return {
     accounts: [],
@@ -88,20 +106,29 @@ export class Store {
       headers['X-XSRF-TOKEN'] = cookie('XSRF-TOKEN');
       headers['Content-Type'] = 'application/json';
     }
-    const response = await fetch('/api/' + path, {
-      method,
-      headers,
-      credentials: 'same-origin',
-      cache: 'no-store',
-      body: JSON.stringify(body),
-    });
+    let response: Response;
+    try {
+      response = await fetch('/api/' + path, {
+        method,
+        headers,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify(body),
+      });
+    } catch {
+      throw new ApiError(
+        'CodeMart could not reach the server. Check your connection and try again.',
+        0,
+      );
+    }
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
       if (response.status === 401 || response.status === 419) this.clearIdentity();
-      throw new Error(
+      throw new ApiError(
         (Object.values(error.errors ?? {}).flat()[0] as string) ||
           error.message ||
           'The request failed.',
+        response.status,
       );
     }
     if (response.status === 204) return undefined as T;
@@ -144,6 +171,9 @@ export class Store {
       this.records.set({ ...emptyRecords(), products });
       this.setBag(bag);
     }
+    // Laravel sets the last-selected-track cookie on an account's first visit; pick it up.
+    const saved = tracks.find((t) => t === cookie(storageKeys.track));
+    if (saved && !this.preferredTrack()) this.preferredTrack.set(saved);
   }
 
   async restore() {

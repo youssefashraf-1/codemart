@@ -123,6 +123,14 @@ After signing in as a student, buy **Angular in Practice** and pay an unpaid ins
 - **Export JSON** downloads `GET /api/finance/reports/{month}/export` and **Payroll JSON** downloads `GET /api/finance/reports/{month}/payroll`, so the files hold exactly what the dashboard shows.
 - `backend/tests/finance_report.php` inserts a small February 2025 month inside a rolled-back transaction and checks every department total, the payroll and the ledger against the hand calculation written at the top of the file, including rows on 31 January and 1 March that must be left out. `backend/tests/finance_http.py` buys a course and pays an installment as a new student, then confirms in a separate Accounting session that the receipt, payroll royalty, dashboard, ledger, payment record and both exports agree.
 
+## Connected screens and error states
+
+Every screen reads and writes through Laravel: signup, login, profile, cohorts, enrollment, store, bag, checkout, downloads and Finance. Bundled demo data is used only by the frontend tests.
+
+- Pages show a loading state while a request is pending. A failed load explains what happened: **missing records** (404, including another student's receipt), **pages not available to your account** (403), **ended sessions** (401/419, with a sign-in link) and **lost connections or server errors**, which offer **Try again**. Validation errors stay next to the form fields.
+- An unknown URL, such as http://localhost:4200/#/no/such/page, opens a **page-not-found** screen with links back to the home page, store and cohorts.
+- `src/app/states.spec.ts` covers these states in Angular. `backend/tests/session_http.py` checks the track cookie and the status codes Laravel returns: run `python3 backend/tests/session_http.py` with Compose running.
+
 ## Design: the campus print shop
 
 The interface follows [docs/design/art-direction.md](docs/design/art-direction.md): a poster wall for the storefront, course jackets for products, an order pad for the bag, a receipt that prints after checkout with a royalty slip for Accounting, a bookshelf for purchases, tear-off tickets for tuition and a ruled ledger for Finance. Web, Data and Cyber use oversized braces, a dot plot and cutout lettering. Every animation has a reduced-motion version, the receipt appears at once for reduced-motion users, the printer tone follows the existing sound preference, and keyboard focus stays visible.
@@ -132,7 +140,7 @@ The interface follows [docs/design/art-direction.md](docs/design/art-direction.m
 - Laravel authenticates users against MySQL and rotates the session ID at login. The HttpOnly session cookie survives refresh; logout invalidates the session. Idle sessions expire after 30 minutes by default (`SESSION_LIFETIME`). Set `SESSION_SECURE_COOKIE=true` on HTTPS deployments. Each state-changing API request requires Laravel’s CSRF token.
 - Registration creates a student profile. Edit or delete it under **Profile**. Deletion requires the current password, removes profile data and disables login while preserving financial records.
 - The Angular guards check `GET /api/me`. Laravel separately enforces roles on Finance and catalog writes, and ownership on receipts, payments and downloads. Profiles and workspace data live in MySQL. The shopping bag lives in the Laravel session.
-- **A first-party cookie** remembers the last chosen track for 30 days so the catalog can open with a relevant filter. It carries no credentials or payment data.
+- **A first-party cookie** remembers the last chosen track for 30 days so the catalog can open with a relevant filter. On an account's first visit Laravel sets it to the student's own track, once per session and never over a track the visitor already chose. It is readable by Angular and carries no credentials or payment data.
 - **Sound effects** play short tones for successful and failed actions. The on/off choice is a device preference kept in local storage.
 - **The CodeMart assistant** (bottom-left chat) answers questions about cohorts, fees, the store and finance tools. It works offline from catalog data, or with a Together AI key pasted under **AI key**. The key and the conversation stay in session storage, so they are cleared when the tab closes, and only public catalog facts and the visitor's role are sent to Together AI.
 - **Finance totals** count installments on their payment date and sales on their order date. Monthly expenses include operating costs and net instructor pay. Dates are recorded in the Cairo time zone.

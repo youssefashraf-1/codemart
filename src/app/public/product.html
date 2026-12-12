@@ -7,12 +7,14 @@
       <h1 class="visually-hidden">{{ item.name }}</h1>
       <app-jacket [product]="item" [spread]="true" />
     </article>
-  } @else if (error()) {
-    <section class="empty" role="alert">
-      <h1>Product not found.</h1>
-      <p>{{ error() }}</p>
-      <a class="button ink" routerLink="/store">Browse the store</a>
-    </section>
+  } @else if (error(); as error) {
+    <app-problem
+      [error]="error"
+      missing="This product"
+      backLink="/store"
+      backLabel="Browse the store"
+      (retry)="load()"
+    />
   } @else {
     <p class="muted" role="status">Loading product…</p>
   }

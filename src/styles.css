@@ -779,6 +779,19 @@ input[type='checkbox'] {
 .empty h2 {
   margin-bottom: 13px;
 }
+.problem h1,
+.not-found h1 {
+  margin-bottom: 10px;
+}
+.problem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.not-found code {
+  overflow-wrap: anywhere;
+}
 .checkout-grid {
   display: grid;
   grid-template-columns: 2fr 1fr;

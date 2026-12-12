@@ -13,10 +13,20 @@ use Illuminate\Validation\ValidationException;
 
 class AccountController
 {
+    public const TRACK_COOKIE = 'codemart_track';
+
     public function current(Request $request)
     {
-        return response()->json(['user' => $request->user() ? $this->profile($request->user()) : null])
-            ->header('Cache-Control', 'no-store, private');
+        $user = $request->user() ? $this->profile($request->user()) : null;
+        $response = response()->json(['user' => $user])->header('Cache-Control', 'no-store, private');
+        // First visit with an account: start the store on the student's own track. Laravel offers it
+        // once per session, so clearing the filter in Angular is not undone by the next request.
+        if ($user && !$request->cookies->has(self::TRACK_COOKIE) && !$request->session()->get('track_cookie_offered')) {
+            $request->session()->put('track_cookie_offered', true);
+            $response->withCookie(cookie(self::TRACK_COOKIE, $user['track'], 60 * 24 * 30, '/', null,
+                $request->secure(), false, false, 'lax'));
+        }
+        return $response;
     }
 
     private function profile(User $user): array

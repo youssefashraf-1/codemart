@@ -129,12 +129,14 @@
         >
       </div>
     }
-  } @else if (error()) {
-    <section class="empty" role="alert">
-      <h1>Order not found.</h1>
-      <p>{{ error() }}</p>
-      <a class="button ink" [routerLink]="staff() ? '/office' : '/student'">Go back</a>
-    </section>
+  } @else if (error(); as error) {
+    <app-problem
+      [error]="error"
+      missing="This order"
+      [backLink]="staff() ? '/office' : '/student'"
+      backLabel="Go back"
+      (retry)="load()"
+    />
   } @else {
     <p class="muted" role="status">Loading order…</p>
   }

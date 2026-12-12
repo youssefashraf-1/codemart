@@ -80,5 +80,9 @@ export const routes: Routes = [
     loadComponent: () => import('./office/office').then((page) => page.Office),
     title: 'Finance · CodeMart',
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: '**',
+    loadComponent: () => import('./public/not-found').then((page) => page.NotFound),
+    title: 'Page not found · CodeMart',
+  },
 ];

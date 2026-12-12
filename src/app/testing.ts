@@ -100,8 +100,11 @@ export function mockReport(records: Records, month: string): FinanceReport {
 }
 
 // Page tests use the API contract; the HTTP integration suite checks Laravel itself.
-/** Set `api.failNextCheckout` to make the next POST /orders fail like a dropped connection. */
-export const api = { failNextCheckout: false, checkoutKeys: [] as string[] };
+/**
+ * Set `api.failNextCheckout` to make the next POST /orders fail like a dropped connection,
+ * and `api.offline` to make every request fail before it reaches Laravel.
+ */
+export const api = { failNextCheckout: false, offline: false, checkoutKeys: [] as string[] };
 
 export function mockSessionApi() {
   const records = seed();
@@ -109,6 +112,7 @@ export function mockSessionApi() {
   let bag: string[] = []; // Laravel's session bag: survives login, cleared on logout.
   const orders = new Map<string, Receipt>();
   api.failNextCheckout = false;
+  api.offline = false;
   api.checkoutKeys = [];
   const bagBody = () => {
     const items = bag
@@ -118,6 +122,7 @@ export function mockSessionApi() {
     return { items, total: live.reduce((sum, i) => sum + i.price, 0), count: live.length };
   };
   return spyOn(window, 'fetch').and.callFake(async (url, options) => {
+    if (api.offline) throw new TypeError('Failed to fetch');
     const path = String(url).replace('/api/', '');
     const method = options?.method ?? 'GET';
     const payload = JSON.parse(String(options?.body ?? '{}'));

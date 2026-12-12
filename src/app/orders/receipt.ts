@@ -6,11 +6,12 @@ import { money, Receipt as Order, total } from '../domain';
 import { downloadFile } from '../download';
 import { Feedback } from '../feedback';
 import { RoyaltySlip } from '../print/royalty-slip';
+import { Problem } from '../shared/problem';
 import { Store } from '../store';
 
 /** One order number, two copies: the student's receipt with downloads, and Accounting's copy with royalties. */
 @Component({
-  imports: [DatePipe, RouterLink, RoyaltySlip],
+  imports: [DatePipe, RouterLink, RoyaltySlip, Problem],
   templateUrl: './receipt.html',
 })
 export class Receipt {
@@ -19,7 +20,7 @@ export class Receipt {
   private readonly id = toSignal(inject(ActivatedRoute).paramMap);
   protected readonly money = money;
   protected readonly order = signal<Order | null>(null);
-  protected readonly error = signal('');
+  protected readonly error = signal<Error | null>(null);
   protected readonly staff = computed(() => this.store.canAccess('accountant', 'admin'));
   protected readonly royalties = computed(() =>
     total((this.order()?.lines ?? []).map((line) => line.royalty ?? 0)),
@@ -43,9 +44,14 @@ export class Receipt {
       typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.printing = state?.printed === id && !reduce;
     if (this.printing) this.feedback.printer();
-    this.store.receipt(id).then(
+    this.load();
+  }
+
+  protected load() {
+    this.error.set(null);
+    this.store.receipt(this.id()?.get('id') ?? '').then(
       (order) => this.order.set(order),
-      (error: Error) => this.error.set(error.message),
+      (error: Error) => this.error.set(error),
     );
   }
 
