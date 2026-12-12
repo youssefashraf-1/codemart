@@ -46,6 +46,8 @@ jobs:
         run: python3 backend/tests/session_http.py
       - name: Verify Angular login, refresh, route guards and logout in Chrome
         run: python3 backend/tests/auth_browser.py
+      - name: Browser-test mobile checkout, keyboard-only checkout and an expired session
+        run: CHROME_PATH="$(command -v google-chrome)" node scripts/browser-journeys.mjs
       - name: Unit-test three-part tuition rounding, due dates and status
         run: docker compose exec -T api php tests/tuition_unit.php
       - name: Enroll, pay one installment and reconcile with Accounting, including duplicate requests

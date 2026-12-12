@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Feedback } from '../feedback';
 import { money } from '../domain';
 import { Perf } from '../perf';
-import { Store } from '../store';
+import { ApiError, Store } from '../store';
 
 @Component({
   imports: [RouterLink],
@@ -40,6 +40,8 @@ export class Bag {
       void this.router.navigate(['/orders', receipt.id], { state: { printed: receipt.id } });
     } catch (error) {
       this.perf.cancel('checkout'); // a failed attempt shows no receipt, so it is not a timing
+      // An ended session has its own notice: the bag was in that session, so it is not "unchanged".
+      if (error instanceof ApiError && [401, 419].includes(error.status)) return;
       const message = error instanceof Error ? error.message : 'Checkout failed.';
       this.failure.set(message);
       this.feedback.announce(message, 'error');

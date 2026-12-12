@@ -7,6 +7,7 @@ import { demoPassword } from './domain';
 import { describe as describeFailure } from './feedback';
 import { Receipt } from './orders/receipt';
 import { NotFound } from './public/not-found';
+import { Bag } from './student/bag';
 import { Product } from './public/product';
 import { ApiError, Store, storageKeys } from './store';
 import { api, isolateStorage, mockSessionApi } from './testing';
@@ -133,5 +134,17 @@ describe('CodeMart loading, error and not-found states', () => {
     document.cookie = storageKeys.track + '=Web; Path=/';
     await store.login('student', demoPassword);
     expect(store.preferredTrack()).toBe('Web');
+  });
+
+  it('tells a student their session ended at checkout and offers to sign in again', async () => {
+    await store.login('student', demoPassword);
+    await store.toggleCart('angular');
+    const { fixture, page } = open(Bag, '');
+    api.expireSession = true;
+    page.querySelector<HTMLButtonElement>('button.button.ink[aria-busy]')!.click();
+    await settle(fixture, () => !!page.querySelector('.session-ended'));
+    expect(page.querySelector('.session-ended')?.textContent).toContain('Your session has ended');
+    expect(page.querySelector('.session-ended a')?.getAttribute('href')).toBe('/login?next=%2Fbag');
+    expect(page.textContent).not.toContain('Your bag is unchanged');
   });
 });

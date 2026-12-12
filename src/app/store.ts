@@ -96,6 +96,12 @@ export class Store {
     () => this.cart().length > 0 && this.cart().every((i) => i.available),
   );
   private checkoutKey = '';
+  /**
+   * Set when Laravel ends a signed-in session (idle timeout or sign-out elsewhere). The bag lived
+   * in that session, so its product IDs are kept here and put back after the student signs in.
+   */
+  readonly sessionEnded = signal(false);
+  private lostBag: string[] = [];
   /** Invoice IDs with a payment request in flight, so a double-click cannot send a second one. */
   private readonly payingIds = signal<ReadonlySet<string>>(new Set());
   readonly paying = this.payingIds.asReadonly();
@@ -123,7 +129,7 @@ export class Store {
     }
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      if (response.status === 401 || response.status === 419) this.clearIdentity();
+      if (response.status === 401 || response.status === 419) this.endSession();
       throw new ApiError(
         (Object.values(error.errors ?? {}).flat()[0] as string) ||
           error.message ||
@@ -135,6 +141,26 @@ export class Store {
     if (response.headers.get('content-type')?.startsWith('text/plain'))
       return (await response.text()) as T;
     return response.json();
+  }
+
+  private endSession() {
+    if (this.user()) {
+      this.lostBag = [...new Set([...this.lostBag, ...this.bag().items.map((i) => i.id)])];
+      this.sessionEnded.set(true);
+    }
+    this.clearIdentity();
+  }
+
+  /** Refills the server bag with what an expired session lost, once the student is back. */
+  private async recoverBag() {
+    const lost = this.lostBag;
+    this.lostBag = [];
+    this.sessionEnded.set(false);
+    if (!lost.length || this.user()?.role !== 'student') return;
+    const inBag = new Set(this.cart().map((i) => i.id));
+    for (const id of lost.filter((id) => !inBag.has(id)))
+      await this.request('bag/' + encodeURIComponent(id), 'POST').catch(() => undefined);
+    this.setBag(await this.request<Bag>('bag'));
   }
 
   private clearIdentity() {
@@ -187,8 +213,10 @@ export class Store {
   async verifySession() {
     try {
       const { user } = await this.request<{ user: Account | null }>('me');
-      if (user?.id !== this.user()?.id || user?.role !== this.user()?.role) await this.load(user);
-      else this.identity.set(user);
+      if (user?.id !== this.user()?.id || user?.role !== this.user()?.role) {
+        if (!user) this.endSession(); // signed out by Laravel, e.g. the idle timeout
+        await this.load(user);
+      } else this.identity.set(user);
     } catch {
       this.clearIdentity();
     }
@@ -216,6 +244,7 @@ export class Store {
     await this.request('me'); // Obtain a fresh CSRF cookie, including after an expired session.
     const { user } = await this.request<{ user: Account }>(path, 'POST', data);
     await this.load(user); // Laravel keeps the guest's session bag when a student signs in.
+    await this.recoverBag();
   }
 
   login(username: string, password: string) {

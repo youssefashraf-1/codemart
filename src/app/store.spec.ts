@@ -1,4 +1,4 @@
-import { Store, storageKeys } from './store';
+import { ApiError, Store, storageKeys } from './store';
 import { demoPassword } from './domain';
 import { api, isolateStorage, mockSessionApi } from './testing';
 
@@ -69,5 +69,31 @@ describe('CodeMart server-backed session', () => {
     await store.toggleCart('starter');
     await store.checkout();
     expect(api.checkoutKeys[2]).not.toBe(api.checkoutKeys[0]);
+  });
+
+  // Bug found in Phase 13 (docs/testing.md): an expired session at checkout emptied the bag
+  // without telling the student why, and the items were lost.
+  it('explains an expired session at checkout and puts the bag back after signing in', async () => {
+    await store.login('student', demoPassword);
+    await store.toggleCart('angular');
+    api.expireSession = true;
+    const error = await store.checkout().catch((e: unknown) => e);
+    expect(error).toEqual(jasmine.any(ApiError));
+    expect((error as ApiError).status).toBe(419);
+    expect(store.user()).toBeNull();
+    expect(store.sessionEnded()).toBeTrue();
+    expect(store.cart().length).toBe(0); // the server-side bag went with the session
+    await store.login('student', demoPassword);
+    expect(store.sessionEnded()).toBeFalse();
+    expect(store.cart().map((item) => item.id)).toEqual(['angular']);
+  });
+
+  it('does not report an ended session after a normal sign-out', async () => {
+    await store.login('student', demoPassword);
+    await store.toggleCart('angular');
+    await store.logout();
+    expect(store.sessionEnded()).toBeFalse();
+    await store.login('student', demoPassword);
+    expect(store.cart().length).toBe(0); // signing out empties the bag on purpose; nothing is re-added
   });
 });

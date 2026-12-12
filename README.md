@@ -137,6 +137,10 @@ CodeMart times three journeys: catalog opening → product cards visible, checko
 
 With Compose and `npm start -- --configuration production --host 127.0.0.1` running, `node scripts/measure-journeys.mjs 5` measures each journey 5 times in Chrome, on a normal network and on Slow 4G. Results, the dashboard setup and the animation decision are in [docs/performance/case-study.md](docs/performance/case-study.md).
 
+## Testing
+
+`scripts/test-all.sh --fresh` runs every suite against a throwaway stack with an empty database: migrations and seed, Angular unit and component tests, the build, Laravel unit tests, the HTTP integration journeys and the browser tests (mobile checkout, keyboard-only checkout, expired session). Angular must be running on port 4200. [docs/testing.md](docs/testing.md) maps each requirement to its test and documents the bug we found and fixed.
+
 ## Design: the campus print shop
 
 The interface follows [docs/design/art-direction.md](docs/design/art-direction.md): a poster wall for the storefront, course jackets for products, an order pad for the bag, a receipt that prints after checkout with a royalty slip for Accounting, a bookshelf for purchases, tear-off tickets for tuition and a ruled ledger for Finance. Web, Data and Cyber use oversized braces, a dot plot and cutout lettering. Every animation has a reduced-motion version, the receipt appears at once for reduced-motion users, the printer tone follows the existing sound preference, and keyboard focus stays visible.

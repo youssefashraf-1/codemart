@@ -3,6 +3,18 @@
     <p class="eyebrow">Digital store</p>
     <h1>Your bag.</h1>
   </header>
+  @if (store.sessionEnded()) {
+    <div class="paper-jam session-ended" role="alert">
+      <p class="eyebrow">Session ended</p>
+      <p class="form-error">Your session has ended, so the order was not placed.</p>
+      <p class="muted">
+        Nothing was charged. Sign in again and the items in your bag will be put back.
+      </p>
+      <a class="button ink" routerLink="/login" [queryParams]="{ next: '/bag' }"
+        >Sign in again <span aria-hidden="true">↗</span></a
+      >
+    </div>
+  }
   @if (store.cart().length) {
     <div class="checkout-grid">
       <section class="order-pad" aria-labelledby="pad-heading">

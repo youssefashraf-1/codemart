@@ -104,7 +104,13 @@ export function mockReport(records: Records, month: string): FinanceReport {
  * Set `api.failNextCheckout` to make the next POST /orders fail like a dropped connection,
  * and `api.offline` to make every request fail before it reaches Laravel.
  */
-export const api = { failNextCheckout: false, offline: false, checkoutKeys: [] as string[] };
+export const api = {
+  failNextCheckout: false,
+  offline: false,
+  /** Set to end the signed-in session the way Laravel's idle timeout does (session and bag gone). */
+  expireSession: false,
+  checkoutKeys: [] as string[],
+};
 
 export function mockSessionApi() {
   const records = seed();
@@ -113,6 +119,7 @@ export function mockSessionApi() {
   const orders = new Map<string, Receipt>();
   api.failNextCheckout = false;
   api.offline = false;
+  api.expireSession = false;
   api.checkoutKeys = [];
   const bagBody = () => {
     const items = bag
@@ -123,6 +130,14 @@ export function mockSessionApi() {
   };
   return spyOn(window, 'fetch').and.callFake(async (url, options) => {
     if (api.offline) throw new TypeError('Failed to fetch');
+    if (api.expireSession) {
+      api.expireSession = false;
+      user = null;
+      bag = [];
+      // Laravel rejects a write from the expired session's stale CSRF token.
+      if ((options?.method ?? 'GET') !== 'GET')
+        return Response.json({ message: 'CSRF token mismatch.' }, { status: 419 });
+    }
     const path = String(url).replace('/api/', '');
     const method = options?.method ?? 'GET';
     const payload = JSON.parse(String(options?.body ?? '{}'));
