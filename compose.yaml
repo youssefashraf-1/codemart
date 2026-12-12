@@ -9,6 +9,8 @@ services:
       PHP_CLI_SERVER_WORKERS: 4
       # Overrides older .env copies: MySQL-backed cache so session locks and rate limits hold across workers.
       CACHE_STORE: database
+      # Sign-ups allowed per minute per IP. GitHub's test run raises it; the default is 8.
+      REGISTER_PER_MINUTE: ${REGISTER_PER_MINUTE:-8}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

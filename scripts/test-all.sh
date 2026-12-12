@@ -7,7 +7,7 @@
 #                                 own stack is stopped for the run (its database is kept) and
 #                                 started again afterwards.
 #
-# Angular must be running on http://127.0.0.1:4200 for the browser tests (npm start -- --host 127.0.0.1).
+# Angular must be running on port 4200 for the browser tests (npm start).
 # auth_browser.py also needs chromedriver; it runs in CI and is skipped here when chromedriver is missing.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -56,7 +56,11 @@ run 'Integration: track cookie and error statuses' python3 backend/tests/session
 run 'Integration: enrollment -> installments -> payment' python3 backend/tests/tuition_http.py
 run 'Integration: bag, checkout, downloads, price change' python3 backend/tests/store_http.py
 run 'Integration: sale + payment -> Finance, payroll, exports' python3 backend/tests/finance_http.py
-if curl -fsS http://127.0.0.1:4200/api/health >/dev/null 2>&1; then
+# Plain `npm start` listens on localhost (often IPv6 only), so try both addresses.
+for url in http://127.0.0.1:4200 http://localhost:4200; do
+  if curl -fsS "$url/api/health" >/dev/null 2>&1; then export CODEMART_URL="${CODEMART_URL:-$url}"; break; fi
+done
+if [[ -n "${CODEMART_URL:-}" ]]; then
   run 'Browser: mobile, keyboard-only, expired session' node scripts/browser-journeys.mjs
   if command -v chromedriver >/dev/null; then
     run 'Browser: login, refresh, guards, logout' python3 backend/tests/auth_browser.py

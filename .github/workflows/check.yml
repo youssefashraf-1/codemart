@@ -25,6 +25,9 @@ jobs:
           npm run test:ci
       - run: npm run build
       - name: Verify Laravel, MySQL and Angular together
+        # The suites below sign up more than 8 students within a minute from one IP.
+        env:
+          REGISTER_PER_MINUTE: 60
         run: |
           docker compose up --build -d
           curl --retry 60 --retry-delay 3 --retry-all-errors -fsS http://127.0.0.1:8000/api/health | jq -e '.service == "codemart" and .status == "ok"'
