@@ -1,0 +1,283 @@
+{
+  "app": "http://127.0.0.1:4200",
+  "runsPerJourney": 5,
+  "measuredAt": "2026-12-12T19:27:11.664Z",
+  "runs": {
+    "normal": {
+      "catalog": [
+        {
+          "journey": "catalog",
+          "durationMs": 170,
+          "phases": {},
+          "at": "2026-12-12T19:27:12.075Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 275,
+          "phases": {},
+          "at": "2026-12-12T19:27:15.501Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 171,
+          "phases": {},
+          "at": "2026-12-12T19:27:18.631Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 159,
+          "phases": {},
+          "at": "2026-12-12T19:27:21.584Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 162,
+          "phases": {},
+          "at": "2026-12-12T19:27:24.623Z"
+        }
+      ],
+      "checkout": [
+        {
+          "journey": "checkout",
+          "durationMs": 952,
+          "phases": {
+            "apiMs": 48,
+            "receiptLoadedMs": 320,
+            "animationStartMs": 322
+          },
+          "at": "2026-12-12T19:27:13.890Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 801,
+          "phases": {
+            "apiMs": 64,
+            "receiptLoadedMs": 199,
+            "animationStartMs": 201
+          },
+          "at": "2026-12-12T19:27:17.290Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 788,
+          "phases": {
+            "apiMs": 49,
+            "receiptLoadedMs": 182,
+            "animationStartMs": 184
+          },
+          "at": "2026-12-12T19:27:20.340Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 836,
+          "phases": {
+            "apiMs": 58,
+            "receiptLoadedMs": 208,
+            "animationStartMs": 211
+          },
+          "at": "2026-12-12T19:27:23.241Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 804,
+          "phases": {
+            "apiMs": 49,
+            "receiptLoadedMs": 184,
+            "animationStartMs": 186
+          },
+          "at": "2026-12-12T19:27:26.257Z"
+        }
+      ],
+      "finance": [
+        {
+          "journey": "finance",
+          "durationMs": 232,
+          "phases": {
+            "apiMs": 213
+          },
+          "at": "2026-12-12T19:27:14.873Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 210,
+          "phases": {
+            "apiMs": 184
+          },
+          "at": "2026-12-12T19:27:18.289Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 198,
+          "phases": {
+            "apiMs": 175
+          },
+          "at": "2026-12-12T19:27:21.239Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 235,
+          "phases": {
+            "apiMs": 214
+          },
+          "at": "2026-12-12T19:27:24.289Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 214,
+          "phases": {
+            "apiMs": 182
+          },
+          "at": "2026-12-12T19:27:27.256Z"
+        }
+      ]
+    },
+    "slow-4g": {
+      "catalog": [
+        {
+          "journey": "catalog",
+          "durationMs": 17486,
+          "phases": {},
+          "at": "2026-12-12T19:27:44.964Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 17499,
+          "phases": {},
+          "at": "2026-12-12T19:29:20.890Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 17480,
+          "phases": {},
+          "at": "2026-12-12T19:30:56.806Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 17469,
+          "phases": {},
+          "at": "2026-12-12T19:32:32.871Z"
+        },
+        {
+          "journey": "catalog",
+          "durationMs": 17403,
+          "phases": {},
+          "at": "2026-12-12T19:34:08.730Z"
+        }
+      ],
+      "checkout": [
+        {
+          "journey": "checkout",
+          "durationMs": 5247,
+          "phases": {
+            "apiMs": 1762,
+            "receiptLoadedMs": 4610,
+            "animationStartMs": 4617
+          },
+          "at": "2026-12-12T19:28:22.391Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 5256,
+          "phases": {
+            "apiMs": 1752,
+            "receiptLoadedMs": 4628,
+            "animationStartMs": 4639
+          },
+          "at": "2026-12-12T19:29:58.309Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 5266,
+          "phases": {
+            "apiMs": 1768,
+            "receiptLoadedMs": 4627,
+            "animationStartMs": 4634
+          },
+          "at": "2026-12-12T19:31:34.294Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 5238,
+          "phases": {
+            "apiMs": 1756,
+            "receiptLoadedMs": 4606,
+            "animationStartMs": 4614
+          },
+          "at": "2026-12-12T19:33:10.329Z"
+        },
+        {
+          "journey": "checkout",
+          "durationMs": 5215,
+          "phases": {
+            "apiMs": 1751,
+            "receiptLoadedMs": 4591,
+            "animationStartMs": 4597
+          },
+          "at": "2026-12-12T19:34:46.147Z"
+        }
+      ],
+      "finance": [
+        {
+          "journey": "finance",
+          "durationMs": 24651,
+          "phases": {
+            "apiMs": 24620
+          },
+          "at": "2026-12-12T19:29:03.191Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 24643,
+          "phases": {
+            "apiMs": 24618
+          },
+          "at": "2026-12-12T19:30:39.126Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 24674,
+          "phases": {
+            "apiMs": 24638
+          },
+          "at": "2026-12-12T19:32:15.179Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 24692,
+          "phases": {
+            "apiMs": 24656
+          },
+          "at": "2026-12-12T19:33:51.146Z"
+        },
+        {
+          "journey": "finance",
+          "durationMs": 24663,
+          "phases": {
+            "apiMs": 24635
+          },
+          "at": "2026-12-12T19:35:27.002Z"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "normal": {
+      "catalogMs": 170,
+      "checkoutApiMs": 49,
+      "checkoutReceiptLoadedMs": 199,
+      "checkoutVisibleMs": 804,
+      "checkoutAnimationWaitMs": 618,
+      "financeApiMs": 184,
+      "financeVisibleMs": 214
+    },
+    "slow-4g": {
+      "catalogMs": 17480,
+      "checkoutApiMs": 1756,
+      "checkoutReceiptLoadedMs": 4610,
+      "checkoutVisibleMs": 5247,
+      "checkoutAnimationWaitMs": 624,
+      "financeApiMs": 24635,
+      "financeVisibleMs": 24663
+    }
+  }
+}

@@ -27,29 +27,74 @@
       </div>
     </div>
   </section>
-  <section class="home-tracks" aria-labelledby="track-heading">
+  <section class="home-tracks poster-wall" aria-labelledby="track-heading">
     <div class="section-head">
       <h2 id="track-heading">Find your track.</h2>
-      <p>Instructor-led cohorts with project work and three monthly installments.</p>
+      <p>Three collections pinned to the wall. Open a poster to see its cohort and products.</p>
     </div>
-    <div class="track-grid">
-      @for (cohort of cohorts; track cohort.track) {
-        <a
-          class="track-card"
+    <div class="posters" [class.has-open]="!!selected()">
+      @for (cohort of cohorts; track cohort.track; let i = $index) {
+        <article
+          class="poster track-card"
           [attr.data-track]="cohort.track"
-          routerLink="/cohorts"
-          [queryParams]="{ track: cohort.track }"
+          [class.open]="selected() === cohort.track"
+          [style.--pin-tilt]="[-1.2, 0.8, -0.6][i] + 'deg'"
         >
-          <div class="track-top">
-            <span class="track-mark" aria-hidden="true">{{ cohort.mark }}</span
-            ><span class="track-arrow" aria-hidden="true">↗</span>
-          </div>
-          <span class="eyebrow">{{ cohort.length }}</span>
-          <h3>{{ cohort.name }}</h3>
-          <p>{{ cohort.title }}</p>
-        </a>
+          <button
+            type="button"
+            class="poster-face"
+            [attr.aria-expanded]="selected() === cohort.track"
+            [attr.aria-controls]="'collection-' + cohort.track"
+            (click)="choose(cohort.track)"
+          >
+            <span class="poster-pin" aria-hidden="true"></span>
+            <app-track-art [track]="cohort.track" size="poster" />
+            <span class="eyebrow poster-length">{{ cohort.length }} · {{ cohort.track }}</span>
+            <span class="poster-name">{{ cohort.name }}</span>
+            <span class="poster-title">{{ cohort.title }}</span>
+            <span class="poster-cta">
+              {{ selected() === cohort.track ? 'Close collection' : 'Open collection' }}
+              <span aria-hidden="true">{{ selected() === cohort.track ? '×' : '↓' }}</span>
+            </span>
+          </button>
+        </article>
       }
     </div>
+    @if (cohort(); as open) {
+      <section
+        class="collection"
+        [id]="'collection-' + open.track"
+        [attr.data-track]="open.track"
+        [attr.aria-label]="open.name + ' collection'"
+      >
+        <div class="collection-cohort">
+          <p class="eyebrow">Cohort · {{ open.length }}</p>
+          <h3>{{ open.name }}</h3>
+          <p>{{ open.detail }}</p>
+          <p class="price">{{ money(open.price) }} <span>in three installments</span></p>
+          <a class="button ink small" routerLink="/cohorts" [queryParams]="{ track: open.track }"
+            >See {{ open.track }} cohort <span aria-hidden="true">↗</span></a
+          >
+        </div>
+        <div class="collection-products">
+          <div class="collection-head">
+            <h3>{{ open.track }} products</h3>
+            <a routerLink="/store" [queryParams]="{ track: open.track }"
+              >Whole {{ open.track }} shelf →</a
+            >
+          </div>
+          @if (collection().length) {
+            <div class="jacket-grid">
+              @for (product of collection(); track product.id) {
+                <app-jacket [product]="product" />
+              }
+            </div>
+          } @else {
+            <p class="muted">No {{ open.track }} products are on sale right now.</p>
+          }
+        </div>
+      </section>
+    }
   </section>
   <section class="store-promo">
     <div>

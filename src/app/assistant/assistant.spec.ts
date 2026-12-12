@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Store } from '../store';
-import { isolateStorage } from '../testing';
+import { isolateStorage, mockSessionApi } from '../testing';
 import { Assistant, assistantKeys, localAnswer, togetherEndpoint } from './assistant';
 
 describe('Assistant chat', () => {
@@ -11,8 +11,10 @@ describe('Assistant chat', () => {
   });
   afterEach(() => restore());
 
-  it('answers common questions offline from catalog data', () => {
+  it('answers common questions offline from catalog data', async () => {
+    mockSessionApi();
     const store = TestBed.inject(Store);
+    await store.restore();
     expect(localAnswer('How much does a cohort cost?', store)).toContain('EGP 12,000');
     expect(localAnswer('What is in the store?', store)).toContain('Angular in Practice');
     expect(localAnswer('how are royalties paid', store)).toContain('royalty');

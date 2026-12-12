@@ -1,3 +1,4 @@
+import { mockSessionApi } from './testing';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -7,6 +8,9 @@ import { Store } from './store';
 import { Home } from './public/home';
 
 describe('CodeMart routes and home', () => {
+  beforeEach(() => {
+    mockSessionApi();
+  });
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter(routes)] }));
 
   it('renders the cohort and store entry points', () => {
@@ -20,7 +24,7 @@ describe('CodeMart routes and home', () => {
 
   it('sends guests to login and redirects students away from finance', async () => {
     const store = TestBed.inject(Store);
-    store.logout();
+    await store.logout();
     const router = TestBed.inject(Router);
     const harness = await RouterTestingHarness.create('/office');
     expect(router.url).toBe('/login?next=%2Foffice');
@@ -29,7 +33,7 @@ describe('CodeMart routes and home', () => {
       await harness.navigateByUrl('/office');
       expect(router.url).toBe('/profile');
     } finally {
-      store.logout();
+      await store.logout();
     }
   });
 });
