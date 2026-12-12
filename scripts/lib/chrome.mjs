@@ -145,18 +145,24 @@ export async function freshTab(
      * stopped moving (scroll snapping, slide-ins), because a touch on a moving row is a swipe.
      */
     async tap(selector) {
+      // `hit` is whether a finger at the centre would reach the element itself, not a card that is
+      // still turning over it; on a slow machine a flip animation can outlast the position check.
       const where = `(() => { const el = document.querySelector(${JSON.stringify(selector)});
-        const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`;
+        const r = el.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        const top = document.elementFromPoint(x, y);
+        return { x, y, hit: !!top && el.contains(top) }; })()`;
       await this.eval(
         `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: 'center', inline: 'center' })`,
       );
       let box = await this.eval(where);
-      for (let still = 0, i = 0; still < 3 && i < 60; i++) {
+      for (let still = 0, i = 0; still < 3 && i < 200; i++) {
         await sleep(50);
         const next = await this.eval(where);
-        still = Math.abs(next.x - box.x) < 0.5 && Math.abs(next.y - box.y) < 0.5 ? still + 1 : 0;
+        const steady = Math.abs(next.x - box.x) < 0.5 && Math.abs(next.y - box.y) < 0.5;
+        still = steady && next.hit ? still + 1 : 0;
         box = next;
       }
+      if (!box.hit) throw new Error(`Nothing tappable at ${selector}: another element covers it`);
       const point = [{ x: box.x, y: box.y }];
       await this.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point });
       await this.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
